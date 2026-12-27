@@ -38,58 +38,45 @@ public static class ProtocolMapper
         IsCollectedByClient = dto.IsCollectedByClient,
     };
 
-    public static IEnumerable<ProtocolDtoDisplay> ToProtocolDisplay(this IEnumerable<ProtocolDtoDisplayDb> dto, IEnumerable<CropsNormalization>? cropsNormalization, IEnumerable<Crop> crops)
+    public static ProtocolDtoDisplay ToProtocolDisplay(this ProtocolDtoDisplayDb d, IEnumerable<CropsNormalization> crops)
+    => new()
     {
-        return dto.Select(d =>
-        {
-            var crop = cropsNormalization?.Where(crop => crop.ProtocolId == d.ProtocolId).Select(crop => crop.CropId);
-            var cropsName = crop?.Select(cropId =>
-            {
-                var matchedCrop = crops.FirstOrDefault(c => c.CropId == cropId);
-
-                return matchedCrop?.CropName;
-            });
-            return new ProtocolDtoDisplay()
-            {
-                ProtocolId = d.ProtocolId,
-                CashFlowId = d.CashFlowId,
-                ReportId = d.ReportId,
-                EntryDate = d.EntryDate,
-                ReportDate = d.ReportDate,
-                IsCollectedByClient = d.IsCollectedByClient,
-                TransactionId = d.TransactionId,
-                TotalPaid = d.TotalPaid,
-                PaymentDate = d.PaymentDate,
-                ClientId = d.ClientId,
-                ClientName = d.ClientName,
-                ClientTaxId = d.ClientTaxId,
-                PropertyId = d.PropertyId,
-                StateId = d.StateId,
-                StateCode = d.StateCode,
-                PropertyName = d.PropertyName,
-                City = d.City,
-                PostalCode = d.PostalCode,
-                Area = d.Area,
-                Ccir = d.Ccir,
-                ItrNirf = d.ItrNirf,
-                OfficeId = d.OfficeId,
-                PartnerId = d.PartnerId,
-                PartnerName = d.PartnerName,
-                CatalogId = d.CatalogId,
-                Price = d.Price,
-                ReportType = d.ReportType,
-                Results = d.Results?
-                .Select(result => JsonSerializer.Deserialize<ReportResult>(result))
-                .ToArray()!,
-                Crops = crop?.ToArray(),
-                Recommendations = cropsNormalization?
-                    .Where(crop => crop.ProtocolId == d.ProtocolId)
-                    .Select(crop => crop.Recommendation)
-                    .OfType<CropRecommendation>()
-                    .ToArray(),
-            };
-        });
-    }
+        ProtocolId = d.ProtocolId,
+        CashFlowId = d.CashFlowId,
+        ReportId = d.ReportId,
+        EntryDate = d.EntryDate,
+        ReportDate = d.ReportDate,
+        IsCollectedByClient = d.IsCollectedByClient,
+        TransactionId = d.TransactionId,
+        TotalPaid = d.TotalPaid,
+        PaymentDate = d.PaymentDate,
+        ClientId = d.ClientId,
+        ClientName = d.ClientName,
+        ClientTaxId = d.ClientTaxId,
+        PropertyId = d.PropertyId,
+        StateId = d.StateId,
+        StateCode = d.StateCode,
+        PropertyName = d.PropertyName,
+        City = d.City,
+        PostalCode = d.PostalCode,
+        Area = d.Area,
+        Ccir = d.Ccir,
+        ItrNirf = d.ItrNirf,
+        OfficeId = d.OfficeId,
+        PartnerId = d.PartnerId,
+        PartnerName = d.PartnerName,
+        CatalogId = d.CatalogId,
+        Price = d.Price,
+        ReportType = d.ReportType,
+        Results = d.Results?
+            .Select(result => JsonSerializer.Deserialize<ReportResult>(result))
+            .ToArray()!,
+        Crops = crops.Select(crop => crop.CropId).ToArray(),
+        Recommendations = crops
+            .Select(crop => crop.Recommendation)
+            .OfType<CropRecommendation>()
+            .ToArray(),
+    };
 
     public static Protocol ToProtocol(this ProtocolDtoPatch dto)
     => new Protocol()

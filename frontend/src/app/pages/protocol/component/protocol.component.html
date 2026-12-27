@@ -10,13 +10,15 @@
   [permission]="permission"
   [onSubmitForm]="onSubmitForm"
   [hasOwnModal]="true"
+  stackedKey="clientTaxId"
+  [loadDetails]="loadDetails"
   (onSetForm)="onSetForm($event)"
 >
   @if(permission){
   <button
     toolbar
     type="button"
-    class="btn btn-primary text-nowrap"
+    class="btn btn-row"
     (click)="resultsImport.open()"
   >
     Importar resultados

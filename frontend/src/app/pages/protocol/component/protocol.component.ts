@@ -44,19 +44,23 @@ export class ProtocolComponent implements IComponent, OnInit {
   public title = 'Protocolo';
   public actions: IAction[] = [
     {
-      validator: 'results',
+      validator: 'hasResults',
       buttonName: 'Laudo',
       func: (data: IProtocolDetails) => {
         this._protocolService.getReport(data).then();
       },
     },
   ];
-  public newRecord: string | null = null;
+  public newRecord = 'Novo Protocolo';
   public form: FormGroup<any> = this._protocolService.getFormGroup();
   // O protocolo usa a sua própria janela, no lugar do modal da tabela.
   public modalForm: IModalForm[] = [];
   public permission: boolean | null | undefined =
     this._authenticationService.auth().permission?.protocol;
+
+  // A lista não traz os resultados: sem isto, salvar apagaria o laudo.
+  public loadDetails = (data: IProtocolDetails) =>
+    this._protocolService.getEntity(data.protocolId);
 
   constructor() {
     const year$ = toObservable(this._year);
@@ -78,6 +82,20 @@ export class ProtocolComponent implements IComponent, OnInit {
   }
 
   onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
+    const { form, data } = submitForm;
+
+    if (!data?.protocolId) {
+      const isSaved = await this._protocolService.makeEntityInsertRequest(
+        this._protocolService.getProtocolPostBody(
+          form,
+          form.get('clientId')?.value,
+          form.get('propertyId')?.value
+        )
+      );
+      if (isSaved) await this._protocolService.getEntities(this._year());
+      return isSaved;
+    }
+
     const body = this._protocolService.getRequestBody(submitForm);
 
     return this._protocolService.makeEntityUpdateRequest(body, this._year());

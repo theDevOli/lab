@@ -55,6 +55,17 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
     WHERE 
         report_id = @ReportIdParameter;
     """;
+    private readonly string _getCropsByProtocolIdSql =
+    $"""
+    SELECT
+        crop_id AS {nameof(CropsNormalization.CropId)},
+        protocol_id AS {nameof(CropsNormalization.ProtocolId)},
+        recommendation AS {nameof(CropsNormalization.Recommendation)}
+    FROM 
+        document.crop_protocol
+    WHERE 
+        protocol_id = @ProtocolIdParameter;
+    """;
     private readonly string _countCropSql =
     $"""
     SELECT
@@ -100,6 +111,13 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
         parameters.Add("@ReportIdParameter", reportId, DbType.Guid);
 
         return (await dapper.LoadDataAsync<Row>(_getCropsByReportIdSql, parameters)).Select(row => row.ToEntity()).ToList();
+    }
+    public async Task<IEnumerable<CropsNormalization>> GetCropsByProtocolIdAsync(string protocolId)
+    {
+        DynamicParameters parameters = new DynamicParameters();
+        parameters.Add("@ProtocolIdParameter", protocolId, DbType.String);
+
+        return (await dapper.LoadDataAsync<Row>(_getCropsByProtocolIdSql, parameters)).Select(row => row.ToEntity()).ToList();
     }
 
     private sealed class Row

@@ -50,16 +50,16 @@ public class ProtocolRepositoryIntegrationTest
     }
 
     [Fact]
-    public async Task GetDisplayProtocolsAsync_ShouldSucceed()
+    public async Task GetProtocolListAsync_ShouldSucceed()
     {
         // Arrange
         int year = 2025;
         // Act
-        var protocols = await _repository.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(year);
+        var protocols = await _repository.GetProtocolListAsync<ProtocolDtoList>(year);
 
         // Assert
         Assert.NotEmpty(protocols);
-        Assert.IsAssignableFrom<IEnumerable<ProtocolDtoDisplayDb>>(protocols);
+        Assert.IsAssignableFrom<IEnumerable<ProtocolDtoList>>(protocols);
     }
 
     [Fact]

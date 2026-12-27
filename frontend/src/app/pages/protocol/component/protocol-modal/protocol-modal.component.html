@@ -13,6 +13,7 @@
       <div class="modal-header">
         <div>
           <h5 class="modal-title" id="protocolModalLabel">{{ heading }}</h5>
+          @if(!isNew){
           <div class="badges">
             <span class="status" [class.done]="protocol.isPaid === 'Sim'">{{
               paymentStatus
@@ -23,6 +24,7 @@
               >Laudo {{ protocol.reportStatus.toLowerCase() }}</span
             >
           </div>
+          }
         </div>
         <button
           type="button"
@@ -130,6 +132,7 @@
           <section aria-labelledby="analysisTitle">
             <div class="section-header">
               <h6 id="analysisTitle">Análise</h6>
+              @if(!isNew){
               <button
                 type="button"
                 class="btn btn-sm btn-row"
@@ -143,6 +146,7 @@
                     : "Lançar resultados"
                 }}
               </button>
+              }
             </div>
             <div class="fields">
               <div>
@@ -158,7 +162,7 @@
                   <option [ngValue]="option.value">{{ option.label }}</option>
                   }
                 </select>
-                @if(isCatalogChanged){
+                @if(isCatalogChanged && !isNew){
                 <p class="hint">
                   Salve a troca para lançar os resultados do novo tipo.
                 </p>

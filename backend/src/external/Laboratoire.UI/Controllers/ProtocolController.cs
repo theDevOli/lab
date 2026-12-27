@@ -28,22 +28,29 @@ public class ProtocolController
     public async Task<IActionResult> GetDisplayProtocolsAsync
     ([FromRoute] int year)
     {
-        var protocol = await protocolGetterToDisplayService.GetDisplayProtocolsAsync(year);
-        if (protocol is null)
-            return NotFound(ApiResponse<object>.Failure(ErrorMessage.NotFound, 404));
+        var protocols = await protocolGetterToDisplayService.GetProtocolListAsync(year);
 
-        return Ok(ApiResponse<IEnumerable<ProtocolDtoDisplay>>.Success(protocol));
+        return Ok(ApiResponse<IEnumerable<ProtocolDtoList>>.Success(protocols));
     }
 
     [HttpGet("DisplayProtocol/{year}/{id}/{isPartner}")]
     [Authorize(Policy =Policy.All)]
     public async Task<IActionResult> GetDisplayProtocolsAsync([FromRoute] int year, [FromRoute] Guid id, [FromRoute] bool isPartner)
     {
-        var protocol = await protocolGetterToDisplayService.GetDisplayProtocolsAsync(year, id, isPartner);
+        var protocols = await protocolGetterToDisplayService.GetProtocolListAsync(year, id, isPartner);
+
+        return Ok(ApiResponse<IEnumerable<ProtocolDtoList>>.Success(protocols));
+    }
+
+    [HttpGet("{protocolNumber:regex(^\\d{{4}}$)}/{year:regex(^\\d{{4}}$)}")]
+    [Authorize(Policy =Policy.Workers)]
+    public async Task<IActionResult> GetDisplayProtocolAsync([FromRoute] string protocolNumber, [FromRoute] string year)
+    {
+        var protocol = await protocolGetterToDisplayService.GetDisplayProtocolAsync($"{protocolNumber}/{year}");
         if (protocol is null)
             return NotFound(ApiResponse<object>.Failure(ErrorMessage.NotFound, 404));
 
-        return Ok(ApiResponse<IEnumerable<ProtocolDtoDisplay>>.Success(protocol));
+        return Ok(ApiResponse<ProtocolDtoDisplay>.Success(protocol));
     }
 
     [HttpGet("Years")]

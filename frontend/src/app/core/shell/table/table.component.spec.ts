@@ -57,6 +57,22 @@ describe('TableComponent', () => {
   const names = (fixture: ReturnType<typeof setup>) =>
     fixture.componentInstance.paginatedDatum.map((data) => data.clientName);
 
+  it('mostra o CPF embaixo do nome sem perder a pesquisa por ele', () => {
+    const fixture = setup();
+    fixture.componentRef.setInput('header', ['Nome']);
+    fixture.componentRef.setInput('stackedKey', 'clientTaxId');
+    fixture.detectChanges();
+
+    const row = fixture.nativeElement.querySelector('tbody tr');
+    expect(row.querySelectorAll('td:not(.actions)').length).toBe(1);
+    expect(row.querySelector('small').textContent).toBe('111.222.333-01');
+
+    search(fixture, '99988877766');
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain(
+      'Maria Santos'
+    );
+  });
+
   it('encontra CPF sem pontuação e nome sem acento', () => {
     const fixture = setup();
 
@@ -133,5 +149,25 @@ describe('TableComponent', () => {
     finish(true);
     await next;
     expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('edita o registro completo, e não abre quando ele não carrega', async () => {
+    const fixture = setup();
+    const table = fixture.componentInstance;
+    const emit = spyOn(table.onSetForm, 'emit');
+    const load = jasmine
+      .createSpy()
+      .and.resolveTo({ clientName: 'Ana', details: { results: [1] } });
+    fixture.componentRef.setInput('hasOwnModal', true);
+    fixture.componentRef.setInput('loadDetails', load);
+
+    await Promise.all([table.onEditData({}), table.onEditData({})]);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit.calls.mostRecent().args[0].data.details.results).toEqual([1]);
+
+    load.and.resolveTo(null);
+    await table.onEditData({});
+    expect(emit).toHaveBeenCalledTimes(1);
   });
 });

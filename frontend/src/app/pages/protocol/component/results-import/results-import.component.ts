@@ -140,7 +140,7 @@ export class ResultsImportComponent implements AfterViewInit, OnDestroy {
       .filter(
         (protocol) =>
           protocol.details.catalogId === this.catalogId &&
-          !protocol.details.results?.length
+          !protocol.details.hasResults
       );
   }
 

@@ -25,6 +25,12 @@ import { IPagination } from '../../../shared/interfaces/IPagination.interface';
 import { GlobalService } from '../../services/global.service';
 import { ProtocolService } from '../../../pages/protocol/service/protocol.service';
 
+interface ICell {
+  key: string;
+  value: string;
+  badge: string | null;
+}
+
 @Component({
   selector: 'app-table',
   standalone: true,
@@ -85,12 +91,16 @@ export class TableComponent implements OnChanges {
   public permission = input.required<boolean | null | undefined>();
   // A tela que tem janela própria a abre ao receber `onSetForm`.
   public hasOwnModal = input(false);
+  public stackedKey = input<string | null>(null);
+  // Para listas resumidas: busca o registro completo antes de editar.
+  public loadDetails = input<((data: any) => Promise<any | null>) | null>(null);
   public filteredDatum: any[] = [];
   public paginatedDatum: any[] = [];
   public searchTerm = '';
   public modalHeading = '';
   public saving = false;
   public reserving = false;
+  private _isLoadingDetails = false;
 
   ngOnChanges(): void {
     this.applyFilter();
@@ -103,9 +113,19 @@ export class TableComponent implements OnChanges {
     });
   }
 
-  public getCells(
-    data: object
-  ): { key: string; value: string; badge: string | null }[] {
+  // Junta à coluna anterior o campo que só a complementa.
+  public getColumns(data: object): (ICell & { detail?: string })[] {
+    const cells = this.getCells(data);
+    const index = cells.findIndex((cell) => cell.key === this.stackedKey());
+    if (index < 1) return cells;
+
+    const detail = cells[index].value;
+    return cells
+      .map((cell, i) => (i === index - 1 ? { ...cell, detail } : cell))
+      .filter((_cell, i) => i !== index);
+  }
+
+  public getCells(data: object): ICell[] {
     return Object.entries(data)
       // Um valor nulo ainda ocupa a sua coluna.
       .filter(([_key, value]) => value === null || typeof value !== 'object')
@@ -159,6 +179,18 @@ export class TableComponent implements OnChanges {
   }
 
   public async onEditData(data: object, section?: string): Promise<void> {
+    const load = this.loadDetails();
+    if (load) {
+      if (this._isLoadingDetails) return;
+      this._isLoadingDetails = true;
+      try {
+        data = await load(data);
+      } finally {
+        this._isLoadingDetails = false;
+      }
+      if (!data) return;
+    }
+
     // As primeiras colunas identificam o registro que está sendo editado.
     this.modalHeading = this.getCells(data)
       .slice(0, this.title() === 'Nível de Permissão' ? 1 : 2)

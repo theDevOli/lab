@@ -130,6 +130,11 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
   public async open({ data, toUpdateData, section }: ISetForm): Promise<void> {
     this._opener = document.activeElement as HTMLElement | null;
 
+    if (!data) {
+      data = this._protocolService.getBlankProtocol();
+      toUpdateData = data.details;
+    }
+
     await this._globalDataService.updateClientAndPropertyOptions(
       data.details.clientId,
       data.clientTaxId
@@ -195,7 +200,13 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     if (this.data === data) this.rectifications = rectifications;
   }
 
+  public get isNew(): boolean {
+    return !this.data?.protocolId;
+  }
+
   public get heading(): string {
+    if (this.isNew) return 'Novo protocolo';
+
     const name = [this.data?.protocolId, this.data?.clientName]
       .filter((text) => text)
       .join(' · ');
@@ -247,7 +258,9 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
 
   // Só estes tipos imprimem o Relatório de Uso de Insumos.
   public get informedCrops(): { cropId: number; name: string }[] {
-    return [2, 3].includes(Number(this.form.get('catalogId')?.value))
+    // A API só guarda os insumos de um protocolo que já existe.
+    return !this.isNew &&
+      [2, 3].includes(Number(this.form.get('catalogId')?.value))
       ? this.crops
       : [];
   }

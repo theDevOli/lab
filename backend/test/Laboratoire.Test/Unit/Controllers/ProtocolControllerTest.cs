@@ -41,21 +41,32 @@ public class ProtocolControllerTests
     {
         // Arrange
         int year = 2024;
-        var protocols = new List<ProtocolDtoDisplay>
+        var protocols = new List<ProtocolDtoList>
             {
-                new ProtocolDtoDisplay { ProtocolId = "1234/2023" },
-                new ProtocolDtoDisplay { ProtocolId = "5678/2023" }
+                new ProtocolDtoList { ProtocolId = "1234/2023" },
+                new ProtocolDtoList { ProtocolId = "5678/2023" }
             };
-        _protocolGetterServiceMock.Setup(service => service.GetDisplayProtocolsAsync(year, null, false)).ReturnsAsync(protocols);
+        _protocolGetterServiceMock.Setup(service => service.GetProtocolListAsync(year, null, false)).ReturnsAsync(protocols);
 
         // Act
         var result = await _controller.GetDisplayProtocolsAsync(year);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
-        var response = Assert.IsType<ApiResponse<IEnumerable<ProtocolDtoDisplay>>>(okResult.Value);
+        var response = Assert.IsType<ApiResponse<IEnumerable<ProtocolDtoList>>>(okResult.Value);
         Assert.Null(response.Error);
         Assert.Equal(protocols.Count, response.Data?.Count());
+    }
+
+    [Fact]
+    public async Task GetDisplayProtocolAsync_ReturnsTheProtocol_OrNotFound()
+    {
+        _protocolGetterServiceMock.Setup(service => service.GetDisplayProtocolAsync("0001/2025")).ReturnsAsync(new ProtocolDtoDisplay { ProtocolId = "0001/2025" });
+
+        var found = Assert.IsType<OkObjectResult>(await _controller.GetDisplayProtocolAsync("0001", "2025"));
+        Assert.Equal("0001/2025", Assert.IsType<ApiResponse<ProtocolDtoDisplay>>(found.Value).Data?.ProtocolId);
+
+        Assert.IsType<NotFoundObjectResult>(await _controller.GetDisplayProtocolAsync("0002", "2025"));
     }
 
     // [Fact]

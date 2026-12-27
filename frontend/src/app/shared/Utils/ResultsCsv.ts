@@ -146,7 +146,7 @@ export class ResultsCsv {
         });
       });
       file.items.push({ protocolId, results: [...results.values()] });
-      if (protocol.details.results?.length) file.replaced.push(protocolId);
+      if (protocol.details.hasResults) file.replaced.push(protocolId);
     }
 
     if (file.items.length === 0 && file.errors.length === 0)

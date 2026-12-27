@@ -1,5 +1,4 @@
 using Laboratoire.Application.DTO;
-using Laboratoire.Application.Mapper;
 using Laboratoire.Application.Services.ProtocolServices;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Domain.Entity;
@@ -11,179 +10,72 @@ namespace Laboratoire.Test.Unit.Services.ProtocolServices;
 
 public class ProtocolGetterToDisplayServiceTest
 {
-    private readonly Mock<IProtocolRepository> _protocolRepoMock;
-    private readonly Mock<ICropsNormalizationGetterService> _cropsNormalizationMock;
-    private readonly Mock<ICropGetterService> _cropGetterMock;
-    private readonly Mock<IPartnerGetterByIdService> _partnerGetterByIdMock;
-    private readonly Mock<ILogger<ProtocolGetterToDisplayService>> _loggerMock;
+    private const int Year = 2025;
+    private readonly Mock<IProtocolRepository> _protocols = new();
+    private readonly Mock<ICropsNormalizationRepository> _crops = new();
+    private readonly Mock<IPartnerGetterByIdService> _partners = new();
     private readonly ProtocolGetterToDisplayService _service;
 
     public ProtocolGetterToDisplayServiceTest()
     {
-        _protocolRepoMock = new Mock<IProtocolRepository>();
-        _cropsNormalizationMock = new Mock<ICropsNormalizationGetterService>();
-        _cropGetterMock = new Mock<ICropGetterService>();
-        _partnerGetterByIdMock = new Mock<IPartnerGetterByIdService>();
-        _loggerMock = new Mock<ILogger<ProtocolGetterToDisplayService>>();
+        _protocols.Setup(r => r.GetProtocolListAsync<ProtocolDtoList>(Year, It.IsAny<Guid?>(), It.IsAny<Guid?>()))
+            .ReturnsAsync([new() { ProtocolId = "0001/2025" }]);
+        _service = new(_protocols.Object, _crops.Object, _partners.Object, Mock.Of<ILogger<ProtocolGetterToDisplayService>>());
+    }
 
-        _service = new ProtocolGetterToDisplayService(
-            _protocolRepoMock.Object,
-            _cropsNormalizationMock.Object,
-            _cropGetterMock.Object,
-            _partnerGetterByIdMock.Object,
-            _loggerMock.Object
-        );
+    private void VerifyFilter(Guid? clientId, Guid? officeId)
+    => _protocols.Verify(r => r.GetProtocolListAsync<ProtocolDtoList>(Year, clientId, officeId), Times.Once);
+
+    [Fact]
+    public async Task GetProtocolListAsync_ShouldReturnAll_WhenNoFilter()
+    {
+        Assert.Single(await _service.GetProtocolListAsync(Year));
+        VerifyFilter(null, null);
     }
 
     [Fact]
-    public async Task GetDisplayProtocolsAsync_ShouldReturnAll_WhenNoFilter()
+    public async Task GetProtocolListAsync_ShouldFilterByClient()
     {
-        // Arrange
-        int year = 2025;
-        Guid? id = null;
-        bool isPartner = false;
+        var clientId = Guid.NewGuid();
 
-        var protocols = new List<ProtocolDtoDisplayDb> { new ProtocolDtoDisplayDb { ProtocolId = "0001/2025" } };
-        var cropsNormalizations = new List<CropsNormalization>()
-            {
-                new CropsNormalization { CropId=1,ProtocolId="0001/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0001/2025"},
-            };
-        var crops = new List<Crop>()
-            {
-                new Crop { CropId=1},
-                new Crop { CropId=2},
-            };
-
-        _protocolRepoMock.Setup(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(year))
-                         .ReturnsAsync(protocols);
-        _cropsNormalizationMock.Setup(c => c.GetAllCropsAsync())
-                               .ReturnsAsync(cropsNormalizations);
-        _cropGetterMock.Setup(c => c.GetAllCropsAsync())
-                       .ReturnsAsync(crops);
-
-        // Act
-        var result = await _service.GetDisplayProtocolsAsync(year, id, isPartner);
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Collection(result, item => Assert.Equal(item.ProtocolId, protocols[0].ProtocolId));
-        _protocolRepoMock.Verify(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(year), Times.Once);
-        _cropsNormalizationMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
-        _cropGetterMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
-
+        Assert.Single(await _service.GetProtocolListAsync(Year, clientId));
+        VerifyFilter(clientId, null);
     }
 
     [Fact]
-    public async Task GetDisplayProtocolsAsync_ShouldFilterByPartnerId_WhenIsPartnerTrue()
+    public async Task GetProtocolListAsync_ShouldFilterByOfficeOfThePartner()
     {
-        // Arrange
-        int year = 2025;
-        Guid partnerId = Guid.NewGuid();
-        bool isPartner = true;
+        var (partnerId, officeId) = (Guid.NewGuid(), Guid.NewGuid());
+        _partners.Setup(p => p.GetPartnerByIdAsync(partnerId)).ReturnsAsync(new Partner { PartnerId = partnerId, OfficeId = officeId });
 
-        var protocols = new List<ProtocolDtoDisplayDb>
-            {
-                new ProtocolDtoDisplayDb { ProtocolId = "0001/2025" ,PartnerId=partnerId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0002/2025" ,PartnerId=partnerId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0003/2025" ,PartnerId=partnerId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0004/2025" ,PartnerId=null},
-                new ProtocolDtoDisplayDb { ProtocolId = "0005/2025" ,PartnerId=null},
-            };
-        var cropsNormalizations = new List<CropsNormalization>()
-            {
-                new CropsNormalization { CropId=1,ProtocolId="0001/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0001/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0002/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0003/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0004/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0005/2025"},
-            };
-        var crops = new List<Crop>()
-            {
-                new Crop { CropId=1},
-                new Crop { CropId=2},
-            };
-
-        _protocolRepoMock.Setup(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(year))
-                         .ReturnsAsync(protocols);
-        _cropsNormalizationMock.Setup(c => c.GetAllCropsAsync())
-                               .ReturnsAsync(cropsNormalizations);
-        _cropGetterMock.Setup(c => c.GetAllCropsAsync())
-                       .ReturnsAsync(crops);
-
-
-        // Act
-        var result = await _service.GetDisplayProtocolsAsync(year, partnerId, isPartner);
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(3, result.Count());
-        Assert.Collection
-        (
-            result,
-            item => Assert.Equal(item.ProtocolId, protocols[0].ProtocolId),
-            item => Assert.Equal(item.ProtocolId, protocols[1].ProtocolId),
-            item => Assert.Equal(item.ProtocolId, protocols[2].ProtocolId)
-        );
-        _protocolRepoMock.Verify(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(It.IsAny<int>()), Times.Once);
-        _cropsNormalizationMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
-        _cropGetterMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
+        Assert.Single(await _service.GetProtocolListAsync(Year, partnerId, true));
+        VerifyFilter(null, officeId);
     }
 
     [Fact]
-    public async Task GetDisplayProtocolsAsync_ShouldFilterByClientId_WhenIsPartnerFalse()
+    public async Task GetProtocolListAsync_ShouldReturnNothing_WhenPartnerHasNoOffice()
     {
-        // Arrange
-        int year = 2025;
-        Guid clientId = Guid.NewGuid();
-        bool isPartner = false;
-
-        var protocols = new List<ProtocolDtoDisplayDb>
-            {
-                new ProtocolDtoDisplayDb { ProtocolId = "0001/2025" ,ClientId=clientId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0002/2025" ,ClientId=clientId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0003/2025" ,ClientId=clientId},
-                new ProtocolDtoDisplayDb { ProtocolId = "0004/2025" ,ClientId=Guid.NewGuid()},
-                new ProtocolDtoDisplayDb { ProtocolId = "0005/2025" ,ClientId=Guid.NewGuid()},
-            };
-        var cropsNormalizations = new List<CropsNormalization>()
-            {
-                new CropsNormalization { CropId=1,ProtocolId="0001/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0001/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0002/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0003/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0004/2025"},
-                new CropsNormalization { CropId=2,ProtocolId="0005/2025"},
-            };
-        var crops = new List<Crop>()
-            {
-                new Crop { CropId=1},
-                new Crop { CropId=2},
-            };
-
-        _protocolRepoMock.Setup(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(year))
-                         .ReturnsAsync(protocols);
-        _cropsNormalizationMock.Setup(c => c.GetAllCropsAsync())
-                               .ReturnsAsync(cropsNormalizations);
-        _cropGetterMock.Setup(c => c.GetAllCropsAsync())
-                       .ReturnsAsync(crops);
-
-        // Act
-        var result = await _service.GetDisplayProtocolsAsync(year, clientId, isPartner);
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(3, result.Count());
-        Assert.Collection
-        (
-            result,
-            item => Assert.Equal(item.ProtocolId, protocols[0].ProtocolId),
-            item => Assert.Equal(item.ProtocolId, protocols[1].ProtocolId),
-            item => Assert.Equal(item.ProtocolId, protocols[2].ProtocolId)
-        );
-        _protocolRepoMock.Verify(r => r.GetDisplayProtocolsAsync<ProtocolDtoDisplayDb>(It.IsAny<int>()), Times.Once);
-        _cropsNormalizationMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
-        _cropGetterMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
+        Assert.Empty(await _service.GetProtocolListAsync(Year, Guid.NewGuid(), true));
+        _protocols.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task GetDisplayProtocolAsync_ShouldBringResultsAndCrops()
+    {
+        const string id = "0001/2025";
+        _protocols.Setup(r => r.GetDisplayProtocolAsync<ProtocolDtoDisplayDb>(id))
+            .ReturnsAsync(new ProtocolDtoDisplayDb { ProtocolId = id, Results = ["{\"ParameterId\":3}"] });
+        _crops.Setup(r => r.GetCropsByProtocolIdAsync(id))
+            .ReturnsAsync([new() { CropId = 1, Recommendation = new() { CropId = 1 } }, new() { CropId = 2 }]);
+
+        var protocol = await _service.GetDisplayProtocolAsync(id);
+
+        Assert.True(protocol?.HasResults);
+        Assert.Equal([1, 2], protocol?.Crops!);
+        Assert.Single(protocol?.Recommendations!);
+    }
+
+    [Fact]
+    public async Task GetDisplayProtocolAsync_ShouldReturnNull_WhenNotFound()
+    => Assert.Null(await _service.GetDisplayProtocolAsync("9999/2025"));
 }

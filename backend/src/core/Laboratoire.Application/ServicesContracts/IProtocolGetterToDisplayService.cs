@@ -4,5 +4,6 @@ namespace Laboratoire.Application.ServicesContracts;
 
 public interface IProtocolGetterToDisplayService
 {
-    Task<IEnumerable<ProtocolDtoDisplay>?> GetDisplayProtocolsAsync(int year, Guid? partnerId = null, bool isPartner = false);
+    Task<IEnumerable<ProtocolDtoList>> GetProtocolListAsync(int year, Guid? id = null, bool isPartner = false);
+    Task<ProtocolDtoDisplay?> GetDisplayProtocolAsync(string protocolId);
 }

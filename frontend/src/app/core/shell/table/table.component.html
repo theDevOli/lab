@@ -7,7 +7,7 @@
       @for(name of months;track name){
       <button
         type="button"
-        class="btn btn-sm btn-outline-primary"
+        class="month"
         [class.active]="month() === $index"
         [attr.aria-pressed]="month() === $index"
         (click)="onSetMonth(name)"
@@ -62,7 +62,7 @@
       />
       <button
         type="submit"
-        class="btn btn-sm btn-primary"
+        class="btn btn-sm btn-row"
         [disabled]="reserving"
       >
         {{ reserving ? "Reservando..." : "Reservar" }}
@@ -106,31 +106,71 @@
       <tbody>
         @for(data of paginatedDatum;track $index){
         <tr>
-          @for(cell of getCells(data);track cell.key){
+          @for(cell of getColumns(data);track cell.key){
           <td [attr.data-label]="header()[$index]" [class.text-nowrap]="cell.key === 'clientTaxId'">
             @if(cell.badge){
             <span class="status" [class]="cell.badge">{{ cell.value }}</span>
+            } @else if(cell.detail){
+            <span class="stacked"
+              >{{ cell.value }}<small>{{ cell.detail }}</small></span
+            >
             } @else { {{ cell.value }} }
           </td>
           } @if(permission() || actions().length>0){
           <td class="actions">
-            @if(permission()){
+            @if(permission() && title()==='Protocolo'){
+            <div class="dropdown">
+              <button
+                type="button"
+                class="btn btn-sm btn-row dropdown-toggle"
+                data-bs-toggle="dropdown"
+                data-bs-popper-config='{"strategy":"fixed"}'
+                aria-expanded="false"
+              >
+                Ações
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <button
+                    type="button"
+                    class="dropdown-item"
+                    (click)="onEditData(data)"
+                  >
+                    Editar
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    class="dropdown-item"
+                    (click)="onEditData(data, 'payment')"
+                  >
+                    Pagamento
+                  </button>
+                </li>
+                @for(action of actions();track $index){
+                <li>
+                  <button
+                    type="button"
+                    class="dropdown-item"
+                    [disabled]="isActionDisabled(action, data)"
+                    (click)="action.func(data)"
+                  >
+                    {{ action.buttonName }}
+                  </button>
+                </li>
+                }
+              </ul>
+            </div>
+            } @else { @if(permission()){
             <button
               type="button"
-              class="btn btn-sm btn-primary"
+              class="btn btn-sm btn-row main"
               (click)="onEditData(data)"
             >
               Editar
             </button>
-            @if(title()==='Protocolo'){
-            <button
-              type="button"
-              class="btn btn-sm btn-row"
-              (click)="onEditData(data, 'payment')"
-            >
-              Pagamento
-            </button>
-            } } @for(action of actions();track $index){
+            } @for(action of actions();track $index){
             <button
               type="button"
               class="btn btn-sm btn-row"
@@ -139,7 +179,7 @@
             >
               {{ action.buttonName }}
             </button>
-            }
+            } }
           </td>
           }
         </tr>

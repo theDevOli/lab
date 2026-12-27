@@ -41,6 +41,7 @@ public sealed class ProtocolDtoDisplay
     public string? Ccir { get; set; }
     public string? ItrNirf { get; set; }
     public ReportResult[]? Results { get; set; }
+    public bool HasResults => Results is { Length: > 0 };
     public string? PartnerName { get; set; }
     public Guid? OfficeId { get; set; }
     public Guid? PartnerId { get; set; }

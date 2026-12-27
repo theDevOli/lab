@@ -42,6 +42,43 @@ describe('ProtocolService', () => {
     expect(service.willEraseResults({ form, data })).toBeTrue();
   });
 
+  it('devolve os resultados já lançados ao salvar outra mudança', async () => {
+    const results = [{ parameterId: 3, valueA: 5 }];
+    const request = spyOn(
+      TestBed.inject(HttpService),
+      'makeRequestAsync'
+    ).and.resolveTo({
+      data: {
+        protocolId: '0001/2025',
+        clientTaxId: '',
+        hasResults: true,
+        results,
+        crops: [1],
+        catalogId: 1,
+      },
+    } as any);
+
+    const data = await service.getEntity('0001/2025');
+    expect(request.calls.mostRecent().args[1]).toMatch(/Protocol\/0001\/2025$/);
+
+    const form = service.getFormGroup();
+    form.patchValue({ protocolId: '0001/2025', totalPaid: 80 });
+    expect(service.getRequestBody({ form, data }).results).toEqual(
+      results as any
+    );
+  });
+
+  it('sem os detalhes, avisa e não abre o protocolo', async () => {
+    spyOn(TestBed.inject(HttpService), 'makeRequestAsync').and.rejectWith();
+    const notify = spyOn(
+      TestBed.inject(NotificationsService),
+      'setFetchErrorNotification'
+    );
+
+    expect(await service.getEntity('0001/2025')).toBeNull();
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
   it('exige o tipo de transação quando há valor pago', () => {
     const form = service.getFormGroup();
     service.setPaymentValidators(form);

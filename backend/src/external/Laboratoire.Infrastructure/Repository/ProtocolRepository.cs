@@ -73,7 +73,59 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     ORDER BY 
         Year;
     """;
-    private readonly string _getDisplayProtocolsSql =
+    private readonly string _getProtocolListSql =
+    $"""
+    SELECT 
+        p.protocol_id AS {nameof(Protocol.ProtocolId)},
+        p.report_id AS {nameof(Protocol.ReportId)},
+        p.cash_flow_id AS {nameof(Protocol.CashFlowId)},
+        p.catalog_id AS {nameof(Protocol.CatalogId)},
+        p.entry_date AS {nameof(Protocol.EntryDate)},
+        p.report_date AS {nameof(Protocol.ReportDate)},
+        p.price AS {nameof(Catalog.Price)},
+
+        cf.total_paid AS {nameof(CashFlow.TotalPaid)},
+
+        c.client_name AS {nameof(Client.ClientName)},
+        c.client_tax_id AS {nameof(Client.ClientTaxId)},
+
+        cp.property_name AS {nameof(Property.PropertyName)},
+        cp.city AS {nameof(Property.City)},
+        cp.area AS {nameof(Property.Area)},
+        s.state_code AS {nameof(State.StateCode)},
+
+        pa.partner_name AS {nameof(Partner.PartnerName)},
+
+        COALESCE(CARDINALITY(r.results), 0) > 0 AS HasResults
+    FROM 
+        document.protocol AS p
+    LEFT JOIN 
+        cash_flow.cash_flow AS cf 
+        USING(cash_flow_id)
+    INNER JOIN 
+        customers.client AS c 
+        ON p.client_id = c.client_id
+    INNER JOIN 
+        customers.property AS cp 
+        ON p.property_id = cp.property_id
+    INNER JOIN 
+        utils.state AS s 
+        ON cp.state_id = s.state_id
+    LEFT JOIN 
+        document.report AS r 
+        ON p.report_id = r.report_id
+    LEFT JOIN 
+        customers.partner AS pa 
+        ON p.partner_id = pa.partner_id
+    WHERE 
+        EXTRACT(YEAR FROM p.entry_date) = @YearParameter
+        AND (@ClientIdParameter IS NULL OR p.client_id = @ClientIdParameter)
+        AND (@OfficeIdParameter IS NULL OR pa.office_id = @OfficeIdParameter)
+    ORDER BY 
+        p.protocol_id;
+    """;
+
+    private readonly string _getDisplayProtocolSql =
     $"""
     SELECT 
         p.protocol_id AS {nameof(Protocol.ProtocolId)},
@@ -108,7 +160,7 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
         o.office_id AS {nameof(Office.OfficeId)},
 
         ca.report_type AS {nameof(Catalog.ReportType)},
-        ca.price AS {nameof(Catalog.Price)},
+        p.price AS {nameof(Catalog.Price)},
 
         s.state_id AS {nameof(State.StateId)},
         s.state_code AS {nameof(State.StateCode)}
@@ -139,9 +191,7 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
         utils.state AS s 
         ON cp.state_id = s.state_id
     WHERE 
-        EXTRACT(YEAR FROM p.entry_date) = @YearParameter
-    ORDER BY 
-        p.protocol_id;
+        p.protocol_id = @ProtocolIdParameter;
     """;
 
     private readonly string _addProtocolSql =
@@ -266,12 +316,21 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     public async Task<IEnumerable<Protocol>> GetAllProtocolsAsync()
     => await dapper.LoadDataAsync<Protocol>(_getAllProtocolsSql);
 
-    public async Task<IEnumerable<T>> GetDisplayProtocolsAsync<T>(int year)
+    public async Task<IEnumerable<T>> GetProtocolListAsync<T>(int year, Guid? clientId = null, Guid? officeId = null)
     {
         DynamicParameters parameters = new DynamicParameters();
         parameters.Add("@YearParameter", year, DbType.Int32);
+        parameters.Add("@ClientIdParameter", clientId, DbType.Guid);
+        parameters.Add("@OfficeIdParameter", officeId, DbType.Guid);
 
-        return await dapper.LoadDataAsync<T>(_getDisplayProtocolsSql, parameters);
+        return await dapper.LoadDataAsync<T>(_getProtocolListSql, parameters);
+    }
+    public async Task<T?> GetDisplayProtocolAsync<T>(string protocolId)
+    {
+        DynamicParameters parameters = new DynamicParameters();
+        parameters.Add("@ProtocolIdParameter", protocolId, DbType.String);
+
+        return await dapper.LoadDataSingleAsync<T>(_getDisplayProtocolSql, parameters);
     }
     public async Task<Protocol?> GetProtocolByProtocolIdAsync(string? protocolId)
     {

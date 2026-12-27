@@ -28,6 +28,7 @@ describe('ProtocolModalComponent', () => {
     });
     const globalData = TestBed.inject(GlobalDataService);
     spyOn(globalData, 'updateClientAndPropertyOptions').and.resolveTo();
+    spyOn(globalData, 'getPropertyOptions').and.resolveTo();
     (globalData as any)._parameter.set([
       { parameterId: 11, parameterName: 'Areia', catalogId: 1, inputQuantity: 2 },
       { parameterId: 12, parameterName: 'pH', catalogId: 1, inputQuantity: 1 },
@@ -171,6 +172,30 @@ describe('ProtocolModalComponent', () => {
     fixture.componentInstance.rectifications = null;
     fixture.detectChanges();
     expect(text()).toContain('Não foi possível carregar');
+  });
+
+  it('abre em branco para um protocolo novo, com as datas de hoje', async () => {
+    const save = jasmine.createSpy().and.resolveTo(true);
+    const fixture = await setup(save);
+    const modal = fixture.componentInstance;
+    await modal.open({ method: 'POST', data: null, toUpdateData: null });
+    fixture.detectChanges();
+
+    expect(modal.heading).toBe('Novo protocolo');
+    expect(modal.isChangingClient).toBeTrue();
+    expect(modal.pendingChanges).toBe(0);
+    expect(modal.form.get('entryDate')?.value).toBeTruthy();
+    expect(modal.form.get('clientId')?.value).toBeNull();
+    expect(fixture.nativeElement.querySelector('#openResults')).toBeNull();
+
+    await modal.onSave();
+    expect(save).not.toHaveBeenCalled();
+    expect(modal.errors.length).toBe(3);
+
+    modal.form.patchValue({ clientId: 'c1', catalogId: 1 });
+    modal.form.patchValue({ propertyId: 1 });
+    await modal.onSave();
+    expect(save.calls.mostRecent().args[0].data.protocolId).toBe('');
   });
 
   it('não salva com campo obrigatório vazio e diz qual é', async () => {

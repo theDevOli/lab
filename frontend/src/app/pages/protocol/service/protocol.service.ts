@@ -67,53 +67,7 @@ export class ProtocolService implements IService {
         Array<IDisplayProtocolGet>
       >('GET', url);
       if (!response || !response.data) return;
-      const protocols = response.data.map(
-        (data): IProtocolDetails => ({
-          protocolId: data.protocolId,
-          clientName: data.clientName,
-          clientTaxId: Utils.taxFormatter(data.clientTaxId),
-          fullLocation: `${data.city} - ${data.stateCode}, ${
-            data.propertyName
-          }${data.area ? ' (' : ''}${data.area ?? ''}${data.area ? ')' : ''}`,
-          entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '-',
-          isPaid:
-            data.totalPaid === null
-              ? 'Não'
-              : data.totalPaid < data.price
-              ? `Falta ${Utils.toCash(data.price - data.totalPaid)}`
-              : 'Sim',
-          reportStatus: data.results?.length ? 'Pronto' : 'Pendente',
-          partnerName: data.partnerName ?? '-',
-          details: {
-            totalPaid: data.totalPaid,
-            entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '',
-            partnerId: data.partnerId,
-            reportId: data.reportId,
-            isCollectedByClient: data.isCollectedByClient,
-            location: data.city,
-            area: data.area,
-            ccir: data.ccir,
-            itrNirf: data.itrNirf,
-            propertyName: data.propertyName,
-            paymentDate: data.paymentDate ? data.paymentDate : '',
-            price: data.price,
-            reportDate: data.reportDate,
-            results: data.results,
-            catalogId: data.catalogId,
-            clientId: data.clientId,
-            propertyId: data.propertyId,
-            city: data.city,
-            postalCode: data.postalCode,
-            stateId: data.stateId,
-            stateCode: data.stateCode,
-            crops: data.crops,
-            recommendations: data.recommendations ?? [],
-            cashFlowId: data.cashFlowId,
-            transactionId: data.transactionId,
-          },
-        })
-      );
-      this.entities.set(protocols);
+      this.entities.set(response.data.map((data) => this.toDetails(data)));
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
     } finally {
@@ -121,17 +75,106 @@ export class ProtocolService implements IService {
     }
   }
 
+  // Resultados, culturas e cadastro só vêm aqui, e são devolvidos ao salvar.
+  public async getEntity(protocolId: string): Promise<IProtocolDetails | null> {
+    try {
+      this._loaderService.setLoading();
+      const response =
+        await this._httpService.makeRequestAsync<IDisplayProtocolGet>(
+          'GET',
+          `${Constants.PROTOCOL_END_POINT}/${protocolId}`
+        );
+      if (response?.data) return this.toDetails(response.data);
+    } catch {
+      // O aviso é o mesmo de uma resposta vazia.
+    } finally {
+      this._loaderService.setLoading();
+    }
+    this._notificationService.setFetchErrorNotification();
+    return null;
+  }
+
+  private toDetails(data: IDisplayProtocolGet): IProtocolDetails {
+    return {
+      protocolId: data.protocolId,
+      clientName: data.clientName,
+      clientTaxId: Utils.taxFormatter(data.clientTaxId),
+      fullLocation: `${data.city} - ${data.stateCode}, ${
+        data.propertyName
+      }${data.area ? ' (' : ''}${data.area ?? ''}${data.area ? ')' : ''}`,
+      entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '-',
+      isPaid:
+        data.totalPaid === null
+          ? 'Não'
+          : data.totalPaid < data.price
+          ? `Falta ${Utils.toCash(data.price - data.totalPaid)}`
+          : 'Sim',
+      reportStatus: data.hasResults ? 'Pronto' : 'Pendente',
+      partnerName: data.partnerName ?? '-',
+      details: {
+        totalPaid: data.totalPaid,
+        entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '',
+        partnerId: data.partnerId,
+        reportId: data.reportId,
+        isCollectedByClient: data.isCollectedByClient,
+        location: data.city,
+        area: data.area,
+        ccir: data.ccir,
+        itrNirf: data.itrNirf,
+        propertyName: data.propertyName,
+        paymentDate: data.paymentDate ? data.paymentDate : '',
+        price: data.price,
+        reportDate: data.reportDate,
+        hasResults: data.hasResults,
+        results: data.results,
+        catalogId: data.catalogId,
+        clientId: data.clientId,
+        propertyId: data.propertyId,
+        city: data.city,
+        postalCode: data.postalCode,
+        stateId: data.stateId,
+        stateCode: data.stateCode,
+        crops: data.crops,
+        recommendations: data.recommendations ?? [],
+        cashFlowId: data.cashFlowId,
+        transactionId: data.transactionId,
+      },
+    };
+  }
+
   public getHeader(): string[] {
     return [
       'Protocolo',
-      'Nome do Cliente',
-      'CPF/CNPJ',
+      'Cliente',
       'Endereço',
       'Entrada',
       'Pago?',
       'Laudo',
       'Parceiro',
     ];
+  }
+
+  // O número é dado pelo banco ao salvar.
+  public getBlankProtocol(): IProtocolDetails {
+    return {
+      protocolId: '',
+      clientName: '',
+      clientTaxId: '',
+      isPaid: 'Não',
+      reportStatus: 'Pendente',
+      details: {
+        ...this.getDate(),
+        clientId: null,
+        propertyId: null,
+        partnerId: null,
+        catalogId: null,
+        transactionId: null,
+        isCollectedByClient: false,
+        crops: [],
+        recommendations: [],
+        results: null,
+      },
+    } as unknown as IProtocolDetails;
   }
 
   public getFormGroup(): FormGroup<any> {
@@ -377,7 +420,7 @@ export class ProtocolService implements IService {
       catalogId: Number(form.get('catalogId')?.value),
       entryDate: form.get('entryDate')?.value || defaultDates.entryDate,
       reportDate: form.get('reportDate')?.value || defaultDates.reportDate,
-      crops: form.get('crops')?.value || null,
+      crops: form.get('crops')?.value?.length ? form.get('crops')?.value : null,
       isCollectedByClient: form.get('isCollectedByClient')?.value || false,
       transactionId: Number(form.get('transactionId')?.value),
       totalPaid,

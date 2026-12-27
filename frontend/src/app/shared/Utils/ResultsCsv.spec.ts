@@ -5,11 +5,11 @@ describe('ResultsCsv', () => {
     { parameterId: 1, parameterName: 'Cálcio', inputQuantity: 1 },
     { parameterId: 2, parameterName: 'Areia', inputQuantity: 2 },
   ];
-  const protocol = (protocolId: string, catalogId = 5, results: any[] = []) =>
-    ({ protocolId, clientName: '=José; "Zé"', details: { catalogId, results } } as any);
+  const protocol = (protocolId: string, catalogId = 5, hasResults = false) =>
+    ({ protocolId, clientName: '=José; "Zé"', details: { catalogId, hasResults } } as any);
   const protocols = [
     protocol('0001/2026'),
-    protocol('0002/2026', 5, [{}]),
+    protocol('0002/2026', 5, true),
     protocol('0003/2026', 6),
   ];
   const HEADER = 'Protocolo;Cliente;Cálcio;Areia (valor inicial);Areia (valor final)';

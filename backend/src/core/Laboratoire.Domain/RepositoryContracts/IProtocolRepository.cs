@@ -5,7 +5,8 @@ namespace Laboratoire.Domain.RepositoryContracts;
 public interface IProtocolRepository
 {
     Task<IEnumerable<Protocol>> GetAllProtocolsAsync();
-    Task<IEnumerable<T>> GetDisplayProtocolsAsync<T>(int year);
+    Task<IEnumerable<T>> GetProtocolListAsync<T>(int year, Guid? clientId = null, Guid? officeId = null);
+    Task<T?> GetDisplayProtocolAsync<T>(string protocolId);
     Task<IEnumerable<T>> GetProtocolYearsAsync<T>();
     Task<Protocol?> GetProtocolByProtocolIdAsync(string? protocolId);
     Task<bool> DoesProtocolExistByReportIdAsync(Guid? reportId);
