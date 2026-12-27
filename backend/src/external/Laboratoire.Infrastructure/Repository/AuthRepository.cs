@@ -1,7 +1,8 @@
 using System.Data;
 using Dapper;
+using Laboratoire.Application.DTO;
+using Laboratoire.Application.Mapper;
 using Laboratoire.Domain.Entity;
-using Laboratoire.Domain.ObjectValues;
 using Laboratoire.Domain.RepositoryContracts;
 using Laboratoire.Infrastructure.DbContext;
 
@@ -24,9 +25,9 @@ public sealed class AuthRepository(DataContext dapper) : IAuthRepository
     private readonly string _getAuthByIdCountSql =
     $"""
     SELECT
-        user_id AS {nameof(Auth.UserId)},
-        password_salt AS {nameof(Password.PasswordSalt)},
-        password_hash AS {nameof(Password.PasswordHash)}
+        user_id AS {nameof(AuthDtoDb.UserId)},
+        password_salt AS {nameof(AuthDtoDb.PasswordSalt)},
+        password_hash AS {nameof(AuthDtoDb.PasswordHash)}
     FROM 
         users.auth
     WHERE 
@@ -88,7 +89,8 @@ public sealed class AuthRepository(DataContext dapper) : IAuthRepository
         DynamicParameters parameters = new DynamicParameters();
         parameters.Add("@UserIdParameter", userId, DbType.Guid);
 
-        return await dapper.LoadDataSingleAsync<Auth>(_getAuthByIdCountSql, parameters);
+        var dto = await dapper.LoadDataSingleAsync<AuthDtoDb>(_getAuthByIdCountSql, parameters);
+        return dto?.FromDb();
     }
 
     /// <summary>

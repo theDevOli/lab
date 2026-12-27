@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text;
+using Laboratoire.Domain.ObjectValues;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.Extensions.Configuration;
 
@@ -10,6 +12,16 @@ public class PasswordHasher
 )
 {
     private readonly IConfiguration _config = config;
+
+    public Password CreatePassword(string password)
+    {
+        byte[] salt = new byte[128 / 8];
+        using RandomNumberGenerator random = RandomNumberGenerator.Create();
+        random.GetNonZeroBytes(salt);
+
+        return new Password(salt, HashPassword(password, salt));
+    }
+
     public byte[] HashPassword(string password, byte[] passwordSalt)
     {
         var passwordSaltString = _config.GetSection("AppSettings:PasswordKey").Value + Convert.ToBase64String(passwordSalt);

@@ -95,6 +95,7 @@ public class AuthResetPasswordServiceTest
         Assert.False(result.IsNotSuccess());
         Assert.Null(result.Message);
         Assert.Equal(0, result.StatusCode);
+        Assert.Equal(_passwordHasher.HashPassword(Constants.DEFAULT_PASSWORD, auth.Password.PasswordSalt), auth.Password.PasswordHash);
         _authRepositoryMock.Verify(a => a.UpdateAuthAsync(It.IsAny<Auth>()), Times.Once);
     }
 }

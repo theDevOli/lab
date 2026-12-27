@@ -40,12 +40,11 @@ public class AuthLoginService
             logger.LogError("Login failed: user {Username}'s authentication not found.", userLogin.Username);
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
-        var passwordSalt = auth.PasswordSalt;
-        var passwordHashFromDb = auth.PasswordHash;
+        var (passwordSalt, passwordHashFromDb) = auth.Password;
 
-        var passwordHashFromLogin = passwordHasher.HashPassword(userPassword!, passwordSalt!);
+        var passwordHashFromLogin = passwordHasher.HashPassword(userPassword!, passwordSalt);
 
-        if (!passwordHashFromDb!.SequenceEqual(passwordHashFromLogin))
+        if (!passwordHashFromDb.SequenceEqual(passwordHashFromLogin))
         {
             logger.LogWarning("Login failed: incorrect password for user '{Username}'.", userLogin.Username);
             return Error.SetError(ErrorMessage.Unauthorized, 401);

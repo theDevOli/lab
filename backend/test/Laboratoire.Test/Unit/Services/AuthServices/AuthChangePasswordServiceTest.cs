@@ -157,5 +157,6 @@ public class AuthChangePasswordServiceTest
         Assert.False(result.IsNotSuccess());
         Assert.Null(result.Message);
         Assert.Equal(0, result.StatusCode);
+        Assert.Equal(_passwordHasher.HashPassword(userDto.UserPassword, auth.Password.PasswordSalt), auth.Password.PasswordHash);
     }
 }

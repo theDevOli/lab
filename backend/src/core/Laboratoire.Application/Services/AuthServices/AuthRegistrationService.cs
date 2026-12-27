@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
 using Laboratoire.Domain.Entity;
@@ -25,26 +24,13 @@ public class AuthRegistrationService
             return Error.SetError(ErrorMessage.ConflictPost, 409);
         }
 
-        byte[] passwordSalt = new byte[128 / 8];
+        var auth = new Auth(user.UserId, passwordHasher.CreatePassword(user.UserPassword!));
 
-        using (RandomNumberGenerator random = RandomNumberGenerator.Create())
+        var ok = await authRepository.AddAuthAsync(auth);
+        if (!ok)
         {
-            random.GetNonZeroBytes(passwordSalt);
-            var passwordHash = passwordHasher.HashPassword(user.UserPassword!, passwordSalt);
-
-            var auth = new Auth()
-            {
-                UserId = user.UserId,
-                PasswordSalt = passwordSalt,
-                PasswordHash = passwordHash
-            };
-
-            var ok = await authRepository.AddAuthAsync(auth);
-            if (!ok)
-            {
-                logger.LogError("Failed to save auth data for userId {UserId}", user.UserId);
-                return Error.SetError(ErrorMessage.DbError, 500);
-            }
+            logger.LogError("Failed to save auth data for userId {UserId}", user.UserId);
+            return Error.SetError(ErrorMessage.DbError, 500);
         }
 
         logger.LogInformation("Registration successfully completed for user: {UserId}", user.UserId);

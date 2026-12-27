@@ -79,7 +79,8 @@ public class AuthRegistrationServiceTest
         // Arrange
         var user = new UserRegistration { UserId = Guid.NewGuid(), UserPassword = "123" };
         _authRepositoryMock.Setup(a => a.DoesAuthExistsAsync(user.UserId)).ReturnsAsync(false);
-        _authRepositoryMock.Setup(a => a.AddAuthAsync(It.IsAny<Auth>())).ReturnsAsync(true);
+        Auth? saved = null;
+        _authRepositoryMock.Setup(a => a.AddAuthAsync(It.IsAny<Auth>())).Callback<Auth>(a => saved = a).ReturnsAsync(true);
 
         // Act
         var result = await _service.RegisterUserAsync(user);
@@ -88,6 +89,8 @@ public class AuthRegistrationServiceTest
         Assert.False(result.IsNotSuccess());
         Assert.Null(result.Message);
         Assert.Equal(0, result.StatusCode);
+        Assert.Equal(user.UserId, saved!.UserId);
+        Assert.Equal(_passwordHasher.HashPassword("123", saved.Password.PasswordSalt), saved.Password.PasswordHash);
         _authRepositoryMock.Verify(a => a.DoesAuthExistsAsync(user.UserId), Times.Once);
         _authRepositoryMock.Verify(a => a.AddAuthAsync(It.IsAny<Auth>()), Times.Once);
     }

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Laboratoire.Application.DTO;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
@@ -28,33 +27,23 @@ public class AuthChangePasswordService
         var oldPassword = userDto.OldPassword;
         var newPassword = userDto.UserPassword;
 
-        var passwordSaltFromDb = auth.PasswordSalt;
-        var passwordHashFromDb = auth.PasswordHash;
+        var (passwordSaltFromDb, passwordHashFromDb) = auth.Password;
 
-        var oldPasswordHash = passwordHasher.HashPassword(oldPassword!, passwordSaltFromDb!);
+        var oldPasswordHash = passwordHasher.HashPassword(oldPassword!, passwordSaltFromDb);
 
-        if (!passwordHashFromDb!.SequenceEqual(oldPasswordHash))
+        if (!passwordHashFromDb.SequenceEqual(oldPasswordHash))
         {
             logger.LogError("The old password is wrong for user {UserId}", userDto.UserId);
             return Error.SetError(ErrorMessage.Unauthorized, 401);
         }
 
-        byte[] newPasswordSalt = new byte[128 / 8];
+        auth.ChangePassword(passwordHasher.CreatePassword(newPassword!));
 
-        using (RandomNumberGenerator random = RandomNumberGenerator.Create())
+        var ok = await authRepository.UpdateAuthAsync(auth);
+        if (!ok)
         {
-            random.GetNonZeroBytes(newPasswordSalt);
-            var passwordHash = passwordHasher.HashPassword(newPassword!, newPasswordSalt);
-
-            auth.PasswordSalt = newPasswordSalt;
-            auth.PasswordHash = passwordHash;
-
-            var ok = await authRepository.UpdateAuthAsync(auth);
-            if (!ok)
-            {
-                logger.LogError("Database update failed for user {UserId}", userDto.UserId);
-                return Error.SetError(ErrorMessage.DbError, 500);
-            }
+            logger.LogError("Database update failed for user {UserId}", userDto.UserId);
+            return Error.SetError(ErrorMessage.DbError, 500);
         }
 
         logger.LogInformation("Password changed successfully for user {UserId}", userDto.UserId);

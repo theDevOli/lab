@@ -73,7 +73,7 @@ public class AuthRepositoryIntegrationTest
 
         var newUserId = await _userRepository.AddUserAsync(newUser);
 
-        var newAuth = new Auth(newUserId, new Password([], []));
+        var newAuth = new Auth(newUserId, new Password([1], [2]));
 
         await _repository.AddAuthAsync(newAuth);
 
@@ -128,7 +128,7 @@ public class AuthRepositoryIntegrationTest
 
         var newUserId = await _userRepository.AddUserAsync(newUser);
 
-        var newAuth = new Auth(newUserId, new Password([], []));
+        var newAuth = new Auth(newUserId, new Password([1], [2]));
 
 
         // Act

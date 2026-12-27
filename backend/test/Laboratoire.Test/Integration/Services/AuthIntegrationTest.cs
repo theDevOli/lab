@@ -3,7 +3,6 @@ using Dapper;
 using Laboratoire.Application.DTO;
 using Laboratoire.Application.Services.AuthServices;
 using Laboratoire.Application.Utils;
-using Laboratoire.Domain.Entity;
 using Laboratoire.Infrastructure.DbContext;
 using Laboratoire.Infrastructure.Repository;
 using Microsoft.Extensions.Configuration;
@@ -74,23 +73,13 @@ public class AuthIntegrationTest
         Assert.False(result.IsNotSuccess());
         Assert.Equal(0, result.StatusCode);
 
-        var updated = await connection.QuerySingleAsync<Auth>(
-            """
-            SELECT 
-                user_id as UserId,
-                password_salt as password_salt,
-                password_hash as PasswordHash
-            FROM
-                users.auth 
-            WHERE 
-                user_id = @UserId
-            """,
-            new { UserId = userId }
-        );
+        var updated = await repository.GetAuthByUserIdAsync(userId);
 
         await connection.ExecuteAsync("DELETE FROM users.auth WHERE user_id = @userId", new { userId });
         await connection.ExecuteAsync("DELETE FROM users.\"user\" WHERE user_id = @userId", new { userId });
 
+        Assert.NotNull(updated);
         Assert.NotEqual(hash, updated.Password.PasswordHash);
+        Assert.Equal(hasher.HashPassword("456", updated.Password.PasswordSalt), updated.Password.PasswordHash);
     }
 }

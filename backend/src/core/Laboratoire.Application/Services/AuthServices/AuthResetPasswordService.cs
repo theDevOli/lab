@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
 using Laboratoire.Domain.RepositoryContracts;
@@ -26,22 +25,13 @@ public class AuthResetPasswordService
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
 
-        byte[] newPasswordSalt = new byte[128 / 8];
+        auth.ChangePassword(passwordHasher.CreatePassword(newPassword));
 
-        using (RandomNumberGenerator random = RandomNumberGenerator.Create())
+        var ok = await authRepository.UpdateAuthAsync(auth);
+        if (!ok)
         {
-            random.GetNonZeroBytes(newPasswordSalt);
-            var passwordHash = passwordHasher.HashPassword(newPassword, newPasswordSalt);
-
-            auth.PasswordSalt = newPasswordSalt;
-            auth.PasswordHash = passwordHash;
-
-            var ok = await authRepository.UpdateAuthAsync(auth);
-            if (!ok)
-            {
-                logger.LogError("Failed to update auth data for userId {UserId}", userId);
-                return Error.SetError(ErrorMessage.DbError, 500);
-            }
+            logger.LogError("Failed to update auth data for userId {UserId}", userId);
+            return Error.SetError(ErrorMessage.DbError, 500);
         }
 
         logger.LogInformation("Password successfully reset for userId {UserId}", userId);

@@ -37,11 +37,26 @@ public class Auth
     /// <param name="userId">The unique identifier of the user.</param>
     /// <param name="password">The password value object.</param>
     /// <exception cref="InvalidAuthException">
-    /// Thrown when the user identifier is null or empty.
+    /// Thrown when the user identifier is null or empty, or the password is null.
     /// </exception>
     public Auth(Guid? userId, Password password)
     {
         ChangeUserId(userId);
+        ChangePassword(password);
+    }
+
+    /// <summary>
+    /// Replaces the current password with a new one.
+    /// </summary>
+    /// <param name="password">The new password value object.</param>
+    /// <exception cref="InvalidAuthException">
+    /// Thrown when the password is null.
+    /// </exception>
+    public void ChangePassword(Password password)
+    {
+        if (password is null)
+            throw new InvalidAuthException($"{nameof(Password)} cannot be null.");
+
         Password = password;
     }
 
