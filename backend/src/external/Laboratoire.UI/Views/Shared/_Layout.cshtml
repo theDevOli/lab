@@ -1,7 +1,10 @@
 ﻿@using System.Globalization
 @using Laboratoire.Application.Utils;
 @model Laboratoire.Domain.Entity.ReportPDF;
+@inject IWebHostEnvironment Environment
 @{
+    // Lidos do disco pelo wkhtmltopdf, sem passar pela rede.
+    string FileUrl(string name) => new Uri(System.IO.Path.Combine(Environment.WebRootPath, name)).AbsoluteUri;
     var noPreposition= new string[]{"Física","Físico-Química","Química","Microbiologia"}.Contains(Model.ReportType);
     var hasChemical = new string[]{"Físico-Química","Química"}.Contains(Model.ReportType);
     string subHeader = $"Análise {(noPreposition?"":"de ")}{Model.ReportType} em {Model.SampleType}.";
@@ -16,7 +19,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="@("http://" + Context.Request.Host.ToString() + "/styles.css")" />
+    <link rel="stylesheet" href="@FileUrl("styles.css")" />
     <title>Relatório nº @Model?.ProtocolId</title>
 </head>
 <body>
@@ -47,7 +50,7 @@
                 
                 <div>
                     <p>@signatureData</p>
-                    <img class="signature" src="@Url.Content("~/signature.jpg")"/>
+                    <img class="signature" src="@FileUrl("signature.jpg")"/>
                 </div>
             }
         </div>
@@ -173,7 +176,7 @@
                 </table>
                 <div class="content-center">
                     <p>@signatureData</p>
-                    <img alt="Assinatura Digital" class="signature" src="@Url.Content("~/signature-1.png")"/>
+                    <img alt="Assinatura Digital" class="signature" src="@FileUrl("signature-1.png")"/>
                 </div>
                 if (i < suggestions.Length - 1)
                 {

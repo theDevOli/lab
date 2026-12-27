@@ -20,7 +20,8 @@ public class ReportController
     IReportGetterByIdService reportGetterByIdService,
     IReportGetterService reportGetterService,
     IReportGetterPDFService reportGetterPDFService,
-    IReportPatchService reportPatchService
+    IReportPatchService reportPatchService,
+    IWebHostEnvironment environment
 ) : Controller
 {
     [HttpGet]
@@ -83,10 +84,6 @@ public class ReportController
 
         var url = $"{Request.Scheme}://{Request.Host}{Request.Path}";
 
-        var protocol = Request.IsHttps ? "https" : "http";
-        string customSwitches = string.Format(" --allow {0} --header-html {0} --header-spacing 2 --footer-html {1} --footer-spacing 4",
-       Url.Action("header", "report", new { area = "" }, protocol), Url.Action("footer", "report", new { area = "" }, protocol));
-
         using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
         using (QRCodeData qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.Q))
         using (PngByteQRCode qrCode = new PngByteQRCode(qrCodeData))
@@ -106,21 +103,20 @@ public class ReportController
                 Left = 5,
                 Right = 5
             },
-            CustomSwitches = customSwitches,
+            CustomSwitches = GetPdfSwitches(),
         };
     }
 
-    [AllowAnonymous]
-    [HttpGet("Header")]
-    public ActionResult Header()
+    // O laudo não usa JavaScript, então a espera padrão do wkhtmltopdf por
+    // página, cabeçalho e rodapé é dispensada. Ele só lê arquivos de wwwroot.
+    private string GetPdfSwitches()
     {
-        return View();
-    }
+        var root = environment.WebRootPath;
+        var header = Path.Combine(root, "report", "header.html");
+        var footer = Path.Combine(root, "report", "footer.html");
 
-    [AllowAnonymous]
-    [HttpGet("Footer")]
-    public ActionResult Footer()
-    {
-        return View();
+        return $"--allow \"{root}\" --javascript-delay 0"
+            + $" --header-html \"{header}\" --header-spacing 2"
+            + $" --footer-html \"{footer}\" --footer-spacing 4";
     }
 }

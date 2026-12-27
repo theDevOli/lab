@@ -2,6 +2,7 @@ using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
 using Laboratoire.Domain.Entity;
 using Laboratoire.UI.Controllers;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -13,6 +14,7 @@ public class ReportControllerTest
 {
     private readonly Mock<IReportGetterPDFService> _reportGetterPDFServiceMock = new();
     private readonly ReportController _controller;
+    private const string WebRoot = "/site com espaço/wwwroot";
 
     public ReportControllerTest()
     {
@@ -21,11 +23,11 @@ public class ReportControllerTest
             Mock.Of<IReportGetterByIdService>(),
             Mock.Of<IReportGetterService>(),
             _reportGetterPDFServiceMock.Object,
-            Mock.Of<IReportPatchService>()
+            Mock.Of<IReportPatchService>(),
+            Mock.Of<IWebHostEnvironment>(e => e.WebRootPath == WebRoot)
         )
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-            Url = Mock.Of<IUrlHelper>()
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
     }
 
@@ -60,6 +62,17 @@ public class ReportControllerTest
             : BrazilClock.Today.AddDays(daysFromToday.Value);
 
         Assert.IsType<ViewAsPdf>(await GenerateReportAsync(reportDate));
+    }
+
+    [Fact]
+    public async Task GenerateReport_ShouldReadHeaderAndFooterFromDisk()
+    {
+        var pdf = Assert.IsType<ViewAsPdf>(await GenerateReportAsync(null));
+
+        Assert.Contains($"--allow \"{WebRoot}\"", pdf.CustomSwitches);
+        Assert.Contains($"--header-html \"{Path.Combine(WebRoot, "report", "header.html")}\"", pdf.CustomSwitches);
+        Assert.Contains($"--footer-html \"{Path.Combine(WebRoot, "report", "footer.html")}\"", pdf.CustomSwitches);
+        Assert.DoesNotContain("http", pdf.CustomSwitches);
     }
 
     [Theory]
