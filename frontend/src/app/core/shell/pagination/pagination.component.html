@@ -1,8 +1,8 @@
-<div class="paginator d-flex justify-content-between align-items-center">
-  <div class="page-selector ms-2">
+<div class="paginator">
+  <div class="page-selector">
     <button
       type="button"
-      class="btn btn-sm btn-outline-primary page-btn ms-1"
+      class="page-btn"
       [disabled]="currentPage() === 1"
       aria-label="Primeira Página"
       (click)="goToFirstPage()"
@@ -12,7 +12,7 @@
 
     <button
       type="button"
-      class="btn btn-sm btn-outline-primary page-btn ms-1"
+      class="page-btn"
       [disabled]="currentPage() === 1"
       aria-label="Página Anterior"
       (click)="goToPrevPage()"
@@ -24,7 +24,7 @@
 
     <button
       type="button"
-      class="btn btn-sm btn-outline-primary page-btn ms-1"
+      class="page-btn"
       [disabled]="currentPage() === totalPages()"
       aria-label="Próxima Página"
       (click)="goToNextPage()"
@@ -33,7 +33,7 @@
     </button>
     <button
       type="button"
-      class="btn btn-sm btn-outline-primary page-btn ms-1"
+      class="page-btn"
       [disabled]="currentPage() === totalPages()"
       aria-label="Última Página"
       (click)="goToLastPage()"
@@ -49,11 +49,11 @@
     </span>
   </div>
 
-  <div class="quantity-selector me-2" role="group" aria-label="Registros por página">
+  <div class="quantity-selector" role="group" aria-label="Registros por página">
     @for(quantity of quantities;track quantity){
     <button
       type="button"
-      class="number-btn btn btn-sm btn-outline-primary ms-1"
+      class="number-btn"
       [class.active]="dataPerPage === quantity"
       [attr.aria-pressed]="dataPerPage === quantity"
       (click)="onSetQuantity(quantity)"

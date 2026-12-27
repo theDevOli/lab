@@ -13,7 +13,7 @@ img {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: rgba(28, 10, 19, 0.6);
   animation: appear 0.2s 0.15s both;
 }
 
@@ -26,7 +26,7 @@ img {
 .loader {
   width: 60px;
   aspect-ratio: 4;
-  background: radial-gradient(circle closest-side, var(--primary) 90%, #0000)
+  background: radial-gradient(circle closest-side, var(--sprout) 90%, #0000)
     0 / calc(100% / 3) 100% space;
   clip-path: inset(0 100% 0 0);
   animation: l1 1s steps(4) infinite;

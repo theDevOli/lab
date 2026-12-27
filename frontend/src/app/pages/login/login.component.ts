@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 
 import { AuthenticationService } from '../../core/services/authentication.service';
+import { FooterComponent } from '../../core/shell/footer/footer.component';
 
 import { ILogin } from '../../shared/interfaces/ILogin.interface';
 import { Utils } from '../../shared/Utils/Utils';
@@ -16,7 +17,7 @@ import { Utils } from '../../shared/Utils/Utils';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule],
+  imports: [FormsModule, ReactiveFormsModule, FooterComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })

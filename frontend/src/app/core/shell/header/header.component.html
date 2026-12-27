@@ -1,334 +1,112 @@
-<header>
-  <nav class="navbar navbar-expand-lg bg-light">
-    <img class="navbar-brand logo" src="labsolo.png" alt="LabSolo" />
-    @if(isLogin) {
-    <button
-      class="navbar-toggler"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarSupportedContent"
-      aria-controls="navbarSupportedContent"
-      aria-expanded="false"
-      aria-label="Abrir menu"
-    >
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        @if(auth().permission?.protocol !== null){
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            routerLink="/protocolo"
-            routerLinkActive="active"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarSupportedContent"
-            aria-expanded="false"
-            ><i
-              ngbTooltip="Protocolo"
-              placement="top"
-              class="fa-solid fa-table-list"
-            ></i
-            ><span class="d-xl-inline-flex">Protocolo</span></a
-          >
-        </li>
-        } @if(auth().permission?.client !==null
-        ||auth().permission?.property!==null || auth().permission?.protocol){
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
-            <i
-              ngbTooltip="Cadastro"
-              placement="top"
-              class="fa-regular fa-clipboard"
-            ></i
-            ><span class="d-xl-inline-flex">Cadastro</span>
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            @if(auth().permission?.client !==null){
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/clientes"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  ngbTooltip="Clientes"
-                  placement="top"
-                  class="fa-solid fa-people-group"
-                ></i
-                ><span class="d-xl-inline-flex">Clientes</span></a
-              >
-            </li>
-            }@if(auth().permission?.property!==null){
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/propriedades"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  ngbTooltip="Propriedades"
-                  placement="top"
-                  class="fa-solid fa-house-chimney-window"
-                ></i
-                ><span class="d-xl-inline-flex">Propriedades</span></a
-              >
-            </li>
-            }@if(auth().permission?.protocol){
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/tipos-de-laudo"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  ngbTooltip="Tipos de laudo"
-                  placement="top"
-                  class="fa-solid fa-file-lines"
-                ></i
-                ><span class="d-xl-inline-flex">Tipos de laudo</span></a
-              >
-            </li>
-            }
-          </ul>
-        </li>
-        } @if(auth().permission?.cashFlow!==null){
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            routerLink="/caixa"
-            routerLinkActive="active"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarSupportedContent"
-            aria-expanded="false"
-            ><i
-              class="fa-solid fa-sack-dollar"
-              ngbTooltip="Caixa"
-              placement="top"
-            ></i
-            ><span class="d-xl-inline-flex">Caixa</span></a
-          >
-        </li>
-        } @if(auth().permission?.partner!==null){
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
-            <i
-              ngbTooltip="Parceiros"
-              placement="top"
-              class="fa-regular fa-handshake"
-            ></i
-            ><span class="d-xl-inline-flex">Parceiros</span>
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/escritorios"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  ngbTooltip="Escritórios"
-                  placement="top"
-                  class="fa fa-building"
-                ></i
-                ><span class="d-xl-inline-flex">Escritórios</span></a
-              >
-            </li>
-            <li class="nav-item">
-              <a
-                class="dropdown-item"
-                routerLink="/parceiros"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  ngbTooltip="Parceiros"
-                  placement="top"
-                  class="fa-regular fa-handshake"
-                ></i
-                ><span class="d-xl-inline-flex">Parceiros</span></a
-              >
-            </li>
-          </ul>
-        </li>
-        } @if(auth().permission?.chemical!==null){
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            routerLink="/reagentes"
-            routerLinkActive="active"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarSupportedContent"
-            aria-expanded="false"
-            ><i
-              class="fa-solid fa-flask-vial"
-              ngbTooltip="Reagentes"
-              placement="top"
-            ></i
-            ><span class="d-xl-inline-flex">Reagentes</span></a
-          >
-        </li>
-        } @if(auth().permission?.users!==null){
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
-            <i
-              class="fa-solid fa-users-gear"
-              ngbTooltip="Gestão de Usuários"
-              placement="top"
-            ></i
-            ><span class="d-xl-inline-flex">Gestão de Usuários</span>
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            @if(auth().permission?.users !==null){
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/usuarios"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  class="fa-solid fa-users"
-                  ngbTooltip="Usuários"
-                  placement="top"
-                ></i
-                ><span class="d-xl-inline-flex">Usuários</span></a
-              >
-            </li>
-
-            <li>
-              <a
-                class="dropdown-item"
-                routerLink="/permissoes"
-                routerLinkActive="active"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent"
-                aria-expanded="false"
-                ><i
-                  class="fa-regular fa-id-card"
-                  ngbTooltip="Permissão"
-                  placement="top"
-                ></i
-                ><span class="d-xl-inline-flex">Permissão</span></a
-              >
-            </li>
-            }
-          </ul>
-        </li>
+<header [class.open]="menuOpen()" [class.collapsed]="collapsed()">
+  <button
+    type="button"
+    class="collapse-toggle"
+    aria-controls="menu"
+    [attr.aria-expanded]="!collapsed()"
+    [attr.aria-label]="collapsed() ? 'Expandir painel' : 'Recolher painel'"
+    [title]="collapsed() ? 'Expandir painel' : 'Recolher painel'"
+    (click)="toggleCollapsed()"
+  >
+    <i
+      class="fa-solid"
+      [class]="collapsed() ? 'fa-angle-right' : 'fa-angle-left'"
+    ></i>
+  </button>
+  <div class="top">
+    <span class="brand">
+      <img class="full" src="labsolo-claro.png" alt="LabSolo" />
+      <img class="symbol" src="labsolo-simbolo.png" alt="LabSolo" />
+    </span>
+    @if(toSelectYear){
+    <label class="year" data-bs-theme="dark">
+      <span>Ano</span>
+      <select (change)="onChangeYear($event)" class="form-select form-select-sm">
+        @for(year of years;track $index){
+        <option [value]="year" [selected]="year === selectedYear()">{{ year }}</option>
         }
-      </ul>
+      </select>
+    </label>
+    } @else {
+    <span class="year-space"></span>
+    }
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-controls="menu"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="menuOpen() ? 'Fechar menu' : 'Abrir menu'"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <i class="fa-solid" [class]="menuOpen() ? 'fa-xmark' : 'fa-bars'"></i>
+    </button>
+  </div>
 
-      <div class="d-flex justify-content-between align-items-center">
+  <div class="menu" id="menu">
+    <nav aria-label="Menu principal">
+      @for(group of menu();track $index){
+      <div class="group">
+        @if(group.title){
+        <p [id]="'menu' + $index"><span>{{ group.title }}</span></p>
+        }
+        <ul [attr.aria-labelledby]="group.title ? 'menu' + $index : null">
+          @for(link of group.links;track link.path){
+          <li>
+            <a
+              [routerLink]="link.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [title]="collapsed() ? link.label : ''"
+              (click)="menuOpen.set(false)"
+              ><i class="fa-solid" [class]="link.icon" aria-hidden="true"></i
+              ><span>{{ link.label }}</span></a
+            >
+          </li>
+          }
+        </ul>
+      </div>
+      }
+    </nav>
+
+    <div class="user">
+      <div class="user-name">
+        <span>{{ name }}</span>
         <button
           type="button"
-          class="theme btn mx-2"
-          aria-label="Alternar tema claro e escuro"
+          class="theme"
+          [attr.aria-label]="
+            colorTheme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'
+          "
           (click)="toggleTheme()"
         >
-          @if(colorTheme==='dark'){
           <i
-            class="fa-solid fa-sun fa-lg"
-            ngbTooltip="Usar tema claro"
-            placement="top"
+            class="fa-solid"
+            [class]="colorTheme === 'dark' ? 'fa-sun' : 'fa-moon'"
           ></i>
-          } @if(colorTheme==='light'){
-          <i
-            class="fa-solid fa-moon fa-lg"
-            ngbTooltip="Usar tema escuro"
-            placement="top"
-          ></i>
-          }
         </button>
-
-        @if(toSelectYear){
-        <form class="d-flex me-3">
-          <select
-            (change)="onChangeYear($event)"
-            class="form-select form-select-sm"
-            aria-label="Ano"
-          >
-            @for(year of years;track $index){
-            <option [value]="year" [selected]="year === selectedYear()">{{ year }}</option>
-            }
-          </select>
-        </form>
-        }
-
-        <div class="nav-item dropdown user-info">
-          <a
-            class="nav-link dropdown-toggle"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="true"
-          >
-            <i
-              class="fa-solid fa-user-tie"
-              [ngbTooltip]="name"
-              placement="top"
-            ></i>
-            <span class="d-xl-inline-flex">{{ name }}</span>
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            <li>
-              <a
-                class="dropdown-item"
-                data-bs-toggle="modal"
-                data-bs-target="#password-modal"
-                ><i
-                  class="fa-solid fa-unlock"
-                  ngbTooltip="Mudar senha"
-                  placement="top"
-                ></i
-                ><span class="d-xl-inline-flex">Mudar senha</span></a
-              >
-            </li>
-            <li (click)="onLogout()">
-              <a class="dropdown-item"
-                ><i
-                  class="fa-solid fa-right-from-bracket"
-                  ngbTooltip="Sair"
-                  placement="top"
-                ></i
-                ><span class="d-xl-inline-flex">Sair</span></a
-              >
-            </li>
-          </ul>
-        </div>
       </div>
+      <div class="user-links">
+        <button
+          type="button"
+          data-bs-toggle="modal"
+          data-bs-target="#password-modal"
+          [title]="collapsed() ? 'Mudar senha' : ''"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i
+          ><span>Mudar senha</span>
+        </button>
+        <button
+          type="button"
+          [title]="collapsed() ? 'Sair' : ''"
+          (click)="onLogout()"
+        >
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i
+          ><span>Sair</span>
+        </button>
+      </div>
+      <app-footer />
     </div>
-    }
-  </nav>
-  <!-- <app-toast /> -->
+  </div>
 </header>
 <app-password-modal
   [modalTitle]="title()"

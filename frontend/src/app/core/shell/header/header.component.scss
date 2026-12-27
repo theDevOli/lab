@@ -1,46 +1,362 @@
-// A barra é verde-clara nos dois temas, então o texto é sempre escuro.
-nav.navbar {
-  --bs-navbar-color: #14301c;
-  --bs-navbar-hover-color: #000;
-  --bs-navbar-active-color: #000;
-  --bs-navbar-toggler-border-color: #14301c;
-  padding: 0.35rem 1rem;
-  z-index: 11;
+:host {
+  display: contents;
 }
 
-.nav-link,
-.theme {
-  color: var(--bs-navbar-color);
+header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: 14rem;
+  height: 100%;
+  background-color: var(--earth);
+  color: var(--on-earth);
 }
 
-.navbar-toggler-icon {
-  filter: brightness(0);
+i {
+  margin: 0;
 }
 
-.active {
-  border-bottom: 0.1rem solid var(--secondary);
+button {
+  border: 0;
+  background: none;
+  color: inherit;
 }
 
-.dropdown-item,
-.nav-item {
-  cursor: pointer;
+:focus-visible {
+  outline-color: var(--sprout);
 }
-.user-info {
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0.875rem 0.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 5.5rem;
+
+  .full {
+    height: 4.25rem;
+  }
+
+  .symbol {
+    display: none;
+    height: 2.75rem;
+  }
+}
+
+// Fica na borda do painel, no vão antes da tabela.
+.collapse-toggle {
+  position: absolute;
+  top: 3.625rem;
+  right: -0.8125rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  padding: 0;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background-color: var(--earth);
+  font-size: 0.75rem;
+  line-height: 1;
+
+  // Área de toque maior que o desenho.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+
+  &:hover {
+    background-color: var(--sprout);
+    color: var(--on-sprout);
+  }
+
+  &:focus-visible {
+    outline-color: var(--accent-text);
+  }
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.25rem 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  .form-select {
+    flex: 1;
+    border-color: rgba(255, 255, 255, 0.36);
+    background-color: transparent;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  option {
+    background-color: #fff;
+    color: #26101a;
+  }
+}
+
+.year-space {
+  height: 2rem;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+.menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+nav {
+  flex: 1;
+  min-height: 0;
+  padding: 0.25rem 0.875rem;
+  overflow-y: auto;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.logo {
-  height: 3.5rem;
+.group + .group {
+  margin-top: 1rem;
 }
 
-.dropdown-menu {
-  right: 0;
+p {
+  margin: 0;
+  padding: 0 0.75rem 0.125rem;
+  color: var(--on-earth-soft);
+  font-size: 0.8125rem;
 }
 
-.navbar-nav .dropdown-menu {
-  right: auto;
+a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s;
+
+  i {
+    width: 1.125rem;
+    color: var(--on-earth-soft);
+    text-align: center;
+  }
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  &.active {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-weight: 600;
+
+    i {
+      color: var(--sprout);
+    }
+  }
 }
 
-.nav-item.dropdown:has(.dropdown-menu a.active) > a {
-  border-bottom: 0.1rem solid var(--secondary);
+.user {
+  padding: 0.75rem 1.625rem 0.875rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+  app-footer {
+    color: var(--on-earth-soft);
+  }
+}
+
+.user-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.theme {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: -0.5rem;
+  border-radius: 50%;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.user-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+
+  button {
+    padding: 0.125rem 0;
+    font-size: 0.875rem;
+
+    i {
+      margin-right: 0.375rem;
+      color: var(--on-earth-soft);
+      font-size: 0.8125rem;
+    }
+
+    &:hover {
+      color: var(--sprout);
+    }
+  }
+}
+
+// Recolhido, o painel mostra só os ícones; o nome aparece ao apontar.
+@media (min-width: 1200px) {
+  .collapsed {
+    width: 4.5rem;
+
+    .full,
+    app-footer,
+    .user-name span {
+      display: none;
+    }
+
+    .symbol {
+      display: block;
+    }
+
+    .year > span,
+    p span,
+    a span,
+    .user-links span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    .top,
+    nav {
+      padding-inline: 0.5rem;
+    }
+
+    .year {
+      padding: 0;
+
+      .form-select {
+        padding-inline: 0;
+        background-image: none;
+        text-align: center;
+        text-align-last: center;
+      }
+    }
+
+    p {
+      height: 1px;
+      margin: 0 0.75rem 0.75rem;
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    a {
+      justify-content: center;
+      padding-block: 0.5625rem;
+    }
+
+    .user {
+      padding: 0.5rem 0;
+    }
+
+    .user-name,
+    .user-links {
+      flex-direction: column;
+      gap: 0.25rem;
+      margin: 0;
+    }
+
+    .theme {
+      margin: 0;
+    }
+
+    .user-links button {
+      width: 2.25rem;
+      height: 2.25rem;
+
+      i {
+        margin: 0;
+        color: inherit;
+        font-size: 1rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .collapse-toggle {
+    display: none;
+  }
+
+  header {
+    width: 100%;
+    height: auto;
+
+    &.open {
+      flex: 1 0 100%;
+      min-height: 0;
+    }
+
+    &:not(.open) .menu {
+      display: none;
+    }
+  }
+
+  .top {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .brand,
+  .brand .full {
+    height: 2.75rem;
+  }
+
+  .year {
+    margin-left: auto;
+    padding: 0;
+  }
+
+  .year-space {
+    margin-left: auto;
+  }
+
+  .menu-toggle {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.625rem;
+    font-size: 1.25rem;
+  }
+
+  a {
+    padding-block: 0.625rem;
+  }
 }

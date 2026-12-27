@@ -1,6 +1,12 @@
-import { Component, effect, inject, Renderer2, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  Renderer2,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
 import { HttpService } from '../../services/http.service';
 import { AuthenticationService } from '../../services/authentication.service';
@@ -18,12 +24,25 @@ import { NotificationsService } from '../../services/notifications.service';
 import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
 import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { ErrorMessage } from '../../../shared/Utils/ErrorMessage';
+import { FooterComponent } from '../footer/footer.component';
 import { PasswordModalComponent } from '../password-modal/password-modal.component';
+
+interface IMenuLink {
+  path: string;
+  label: string;
+  icon: string;
+  visible: boolean;
+}
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, NgbModule, PasswordModalComponent],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    FooterComponent,
+    PasswordModalComponent,
+  ],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
@@ -36,10 +55,118 @@ export class HeaderComponent {
   private _renderer = inject(Renderer2);
   private _router = inject(Router);
 
-  public colorTheme: 'light' | 'dark' = 'dark';
+  public colorTheme: 'light' | 'dark' =
+    localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
   public auth = this._authService.auth;
   public years: number[] = [];
   public selectedYear = this._globalDataService.year;
+  public menuOpen = signal(false);
+  public collapsed = signal(localStorage.getItem('painel') === 'recolhido');
+
+  // Cada pessoa vê só as áreas que o seu perfil acessa.
+  public menu = computed(() => {
+    const permission = this.auth().permission;
+    const payments = {
+      path: '/pagamentos',
+      label: 'Pagamentos',
+      icon: 'fa-chart-column',
+    };
+    const groups: { title?: string; links: IMenuLink[] }[] = [
+      {
+        links: [
+          {
+            path: '/protocolo',
+            label: 'Protocolo',
+            icon: 'fa-table-list',
+            visible: permission?.protocol !== null,
+          },
+          {
+            path: '/caixa',
+            label: 'Caixa',
+            icon: 'fa-sack-dollar',
+            visible: permission?.cashFlow !== null,
+          },
+          { ...payments, visible: this.hasRole('projetista') },
+          {
+            path: '/reagentes',
+            label: 'Reagentes',
+            icon: 'fa-flask-vial',
+            visible: permission?.chemical !== null,
+          },
+        ],
+      },
+      {
+        title: 'Cadastro',
+        links: [
+          {
+            path: '/clientes',
+            label: 'Clientes',
+            icon: 'fa-people-group',
+            visible: permission?.client !== null,
+          },
+          {
+            path: '/propriedades',
+            label: 'Propriedades',
+            icon: 'fa-house-chimney-window',
+            visible: permission?.property !== null,
+          },
+          {
+            path: '/tipos-de-laudo',
+            label: 'Tipos de laudo',
+            icon: 'fa-file-lines',
+            visible: !!permission?.protocol,
+          },
+        ],
+      },
+      {
+        title: 'Parceiros',
+        links: [
+          {
+            path: '/escritorios',
+            label: 'Escritórios',
+            icon: 'fa-building',
+            visible: permission?.partner !== null,
+          },
+          {
+            path: '/parceiros',
+            label: 'Parceiros',
+            icon: 'fa-handshake',
+            visible: permission?.partner !== null,
+          },
+          {
+            ...payments,
+            visible:
+              permission?.partner !== null &&
+              this.hasRole('admin', 'recepção'),
+          },
+        ],
+      },
+      {
+        title: 'Gestão de Usuários',
+        links: [
+          {
+            path: '/usuarios',
+            label: 'Usuários',
+            icon: 'fa-users',
+            visible: permission?.users !== null,
+          },
+          {
+            path: '/permissoes',
+            label: 'Permissão',
+            icon: 'fa-id-card',
+            visible: permission?.users !== null,
+          },
+        ],
+      },
+    ];
+
+    return groups
+      .map((group) => ({
+        ...group,
+        links: group.links.filter((link) => link.visible),
+      }))
+      .filter((group) => group.links.length > 0);
+  });
 
   public title = signal<string>('Mudar Senha');
   public modalForm = signal<IModalForm[]>([
@@ -81,6 +208,8 @@ export class HeaderComponent {
   );
 
   constructor() {
+    this.applyTheme();
+
     effect(() => {
       // O ano atual aparece mesmo antes do primeiro protocolo dele.
       this.years = [
@@ -92,9 +221,22 @@ export class HeaderComponent {
     });
   }
 
+  public hasRole(...roles: string[]): boolean {
+    return this._authService.hasRole(...roles);
+  }
+
+  public toggleCollapsed(): void {
+    this.collapsed.set(!this.collapsed());
+    localStorage.setItem('painel', this.collapsed() ? 'recolhido' : 'aberto');
+  }
+
   public toggleTheme(): void {
     this.colorTheme = this.colorTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', this.colorTheme);
+    this.applyTheme();
+  }
 
+  private applyTheme(): void {
     this._renderer.setAttribute(
       document.documentElement,
       'data-bs-theme',

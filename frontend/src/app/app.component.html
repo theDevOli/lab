@@ -1,10 +1,11 @@
-<div [class.loading]="isLoading" class="content" [class.background]="isBackground">
+<div [class.loading]="isLoading" class="content">
   @if(isLogin) {
   <app-header />
   }
-  <app-toast />
-  <router-outlet />
-  <app-footer />
+  <main>
+    <app-toast />
+    <router-outlet />
+  </main>
 </div>
 @if (isLoading) {
 <app-loader />

@@ -1,17 +1,22 @@
 .content {
   display: flex;
+  height: 100dvh;
+}
+
+main {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
-  height: 100vh;
+  min-width: 0;
+  min-height: 0;
 }
 
 .loading {
   pointer-events: none;
 }
 
-.background {
-  background-image: url("/background-img.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+@media (max-width: 1199.98px) {
+  .content {
+    flex-direction: column;
+  }
 }
