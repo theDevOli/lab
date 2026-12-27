@@ -77,12 +77,8 @@ export class AuthenticationService {
 
       this._router.navigate(['/home']);
     } catch (error: any) {
-      const notification = new AppNotification(
-        ErrorMessage.unauthorized,
-        'error',
-        true
-      );
-      this._notificationsService.openNotification(notification);
+      if (error.status === 401) this.expireSession();
+      else this._notificationsService.setFetchErrorNotification();
     } finally {
       this._loaderService.setLoading();
     }
@@ -114,6 +110,16 @@ export class AuthenticationService {
     this._router.navigate(['/login']);
   }
 
+  public expireSession(): void {
+    // Vários pedidos podem falhar juntos; só o primeiro encerra a sessão.
+    if (!this.getToken()) return;
+
+    this.logout();
+    this._notificationsService.openNotification(
+      new AppNotification(ErrorMessage.sessionExpired, 'info')
+    );
+  }
+
   public async isAuthenticated(): Promise<boolean> {
     try {
       const token = this.getToken();
@@ -142,9 +148,10 @@ export class AuthenticationService {
   }
 
   public isTokenExpired(): boolean {
-    const decodedToken = this.getDecodedToken();
-    if (!decodedToken) return false;
     try {
+      const decodedToken = this.getDecodedToken();
+      if (!decodedToken) return false;
+
       const now = Math.floor(Date.now() / 1000);
       return decodedToken.exp < now;
     } catch (error) {

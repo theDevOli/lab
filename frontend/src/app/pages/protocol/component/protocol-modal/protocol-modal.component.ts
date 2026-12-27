@@ -106,6 +106,7 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     element.removeEventListener('shown.bs.modal', this._onShown);
     element.removeEventListener('hidden.bs.modal', this._onHidden);
     this._modal?.dispose();
+    Utils.releasePageScroll();
   }
 
   public async open({ data, toUpdateData, section }: ISetForm): Promise<void> {

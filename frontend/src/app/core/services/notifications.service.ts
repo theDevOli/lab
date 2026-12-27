@@ -34,6 +34,10 @@ export class NotificationsService implements OnDestroy {
   }
 
   public setFetchErrorNotification(): void {
+    // O pedido que falhou por sessão vencida não pode encobrir esse aviso.
+    const { showNotification, notification: current } = this.toast();
+    if (showNotification && current === ErrorMessage.sessionExpired) return;
+
     const notification = new AppNotification(ErrorMessage.fetchError);
     this.openNotification(notification);
   }

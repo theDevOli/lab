@@ -146,6 +146,8 @@ export class HeaderComponent {
           new AppNotification(SuccessMessage.changedPassword, 'success')
         );
     } catch (error) {
+      if (!this.isLogin) return;
+
       this._notificationService.openNotification(
         new AppNotification(ErrorMessage.changedPassword, 'error')
       );

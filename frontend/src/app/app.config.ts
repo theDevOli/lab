@@ -3,7 +3,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
 import { routes } from './app.routes';
-import { refreshTokenInterceptor } from './core/interceptors/refresh-token.interceptor';
+import { sessionExpiredInterceptor } from './core/interceptors/session-expired.interceptor';
 import { addTokenInterceptor } from './core/interceptors/add-token.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -11,7 +11,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(
-      withInterceptors([refreshTokenInterceptor, addTokenInterceptor])
+      withInterceptors([sessionExpiredInterceptor, addTokenInterceptor])
     ),
   ],
 };

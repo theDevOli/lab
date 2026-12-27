@@ -15,6 +15,14 @@ export class Utils {
       .toLocaleLowerCase();
   }
 
+  // Descartar uma janela aberta remove o fundo escuro, mas o Bootstrap deixa a
+  // rolagem da página travada.
+  static releasePageScroll(): void {
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
+  }
+
   static toCash(num: number | null): string {
     if (!num) return 'R$0,00';
     if (typeof num === 'string') return `R$${num}`;

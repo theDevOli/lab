@@ -20,6 +20,7 @@ import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { NotificationMessage } from '../../../shared/models/NotificationMessage.model';
 import { GlobalDataService } from '../../services/global-data.service';
 import { PropertyService } from '../../../pages/property/service/property.service';
+import { Utils } from '../../../shared/Utils/Utils';
 
 declare var bootstrap: any;
 @Component({
@@ -70,6 +71,7 @@ export class ModalComponent {
 
     element.removeEventListener('hidden.bs.modal', this._onHidden);
     this.modalInstance?.dispose();
+    Utils.releasePageScroll();
   }
 
   public open(): void {

@@ -11,9 +11,9 @@ export class ErrorMessage {
     'Conta inativa. Entre em contato com o suporte para mais informações.'
   );
 
-  public static refreshToken = new NotificationMessage(
-    'Erro de Autenticação!',
-    'Sessão expirada. Por favor, faça o login novamente.'
+  public static sessionExpired = new NotificationMessage(
+    'Sessão expirada',
+    'Por segurança, sua sessão foi encerrada. Entre novamente para continuar.'
   );
 
   public static fetchError = new NotificationMessage(
