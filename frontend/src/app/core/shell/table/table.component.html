@@ -119,7 +119,7 @@
             <button
               type="button"
               class="btn btn-sm btn-row"
-              (click)="onEditData(data, 'cashFlow')"
+              (click)="onEditData(data, 'payment')"
             >
               Pagamento
             </button>
@@ -159,6 +159,7 @@
   />
 </section>
 
+@if(!hasOwnModal()){
 <app-modal
   [modalTitle]="title()"
   [heading]="modalHeading"
@@ -167,3 +168,4 @@
   [formGroup]="form()"
   (formEmitter)="onModalSave($event)"
 />
+}

@@ -302,6 +302,11 @@ export class GlobalDataService {
     clientId: number,
     taxId: string
   ): Promise<void> {
+    // As opções do registro anterior não podem aparecer neste.
+    this._clientOptions.set([]);
+    this._propertyOptions.set([]);
+    if (!clientId) return;
+
     try {
       this._loaderService.setLoading();
       const sanitizedTaxId = taxId.replace(/\D/g, '');
@@ -371,6 +376,18 @@ export class GlobalDataService {
   public clearClientOptions(): void {
     if (this._clientOptions().length === 0) return;
     this._clientOptions.set([]);
+  }
+
+  public async searchClientOptions(term: string): Promise<void> {
+    if (!/[a-z]/i.test(Utils.normalize(term)))
+      return this.setClientOptionsByTaxId(term);
+
+    // A API só pesquisa por CPF/CNPJ; o nome é filtrado aqui.
+    await this.getClientOptions();
+    const name = Utils.normalize(term);
+    this._clientOptions.update((options) =>
+      options.filter((option) => Utils.normalize(option.label).includes(name))
+    );
   }
 
   public async setClientOptionsByTaxId(taxId: string): Promise<void> {

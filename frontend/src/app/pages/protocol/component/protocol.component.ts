@@ -1,9 +1,9 @@
 import {
   Component,
   DestroyRef,
-  effect,
   inject,
   OnInit,
+  ViewChild,
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -13,6 +13,7 @@ import { GlobalDataService } from '../../../core/services/global-data.service';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 
 import { ProtocolService } from '../service/protocol.service';
+import { ProtocolModalComponent } from './protocol-modal/protocol-modal.component';
 
 import { IAction } from '../../../shared/interfaces/IAction.interface';
 import { ISetForm } from '../../../shared/interfaces/ISetForm.interface';
@@ -24,7 +25,7 @@ import { IProtocolDetails } from '../../../shared/interfaces/IProtocolDetails.in
 @Component({
   selector: 'app-protocol',
   standalone: true,
-  imports: [TableComponent],
+  imports: [TableComponent, ProtocolModalComponent],
   templateUrl: './protocol.component.html',
 })
 export class ProtocolComponent implements IComponent, OnInit {
@@ -33,6 +34,8 @@ export class ProtocolComponent implements IComponent, OnInit {
   private _globalDataService = inject(GlobalDataService);
   private _authenticationService = inject(AuthenticationService);
   private _year = this._globalDataService.year;
+
+  @ViewChild(ProtocolModalComponent) modal!: ProtocolModalComponent;
 
   public datum = this._protocolService.entities;
   public header = this._protocolService.getHeader();
@@ -49,15 +52,12 @@ export class ProtocolComponent implements IComponent, OnInit {
   ];
   public newRecord: string | null = null;
   public form: FormGroup<any> = this._protocolService.getFormGroup();
-  public modalForm: IModalForm[] = this._protocolService.protocolModalForm();
+  // O protocolo usa a sua própria janela, no lugar do modal da tabela.
+  public modalForm: IModalForm[] = [];
   public permission: boolean | null | undefined =
     this._authenticationService.auth().permission?.protocol;
 
   constructor() {
-    effect(() => {
-      this.modalForm = this._protocolService.protocolModalForm();
-    });
-
     const year$ = toObservable(this._year);
     const subscription = year$.subscribe(async (year) => {
       await this._protocolService.getEntities(year);
@@ -77,54 +77,12 @@ export class ProtocolComponent implements IComponent, OnInit {
   }
 
   onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
-    if (
-      this._protocolService.willEraseResults(submitForm) &&
-      !confirm(
-        'Trocar o tipo de laudo apaga os resultados já lançados neste protocolo. Deseja continuar?'
-      )
-    )
-      return false;
-
     const body = this._protocolService.getRequestBody(submitForm);
 
     return this._protocolService.makeEntityUpdateRequest(body, this._year());
   };
 
-  public async onSetForm(formData: ISetForm): Promise<void> {
-    let { data, toUpdateData } = formData;
-
-    const parameters = this._globalDataService
-      .parameter()
-      .filter((parameter) => parameter.catalogId === toUpdateData.catalogId);
-
-    await this._globalDataService.updateClientAndPropertyOptions(
-      data?.details?.clientId,
-      data?.clientTaxId
-    );
-    this.form = this._protocolService.setReactiveForm(parameters);
-    this.modalForm =
-      this._protocolService.setReportParametersInModalForm(parameters);
-
-    toUpdateData = this._protocolService.getReportValues(data, toUpdateData);
-
-    const resultControlsNames = this.modalForm
-      .at(1)
-      ?.data.map((d) => {
-        if (d.nameIdC && d.nameIdB) return [d.nameId, d.nameIdB, d.nameIdC];
-        if (d.nameIdB) return [d.nameId, d.nameIdB];
-        return [d.nameId];
-      })
-      .slice(1)
-      .flatMap((res) => res);
-
-    this._globalDataService.setInitChips(toUpdateData.crops);
-    this._protocolService.disabledEnableControl(this.form, resultControlsNames);
-    this._protocolService.setValidatorsOnChange(this.form, resultControlsNames);
-
-    this.form.patchValue(toUpdateData);
-
-    this._protocolService.setPropertiesOnChange(this.form);
-    this._protocolService.setPriceOnChange(this.form);
-    this._protocolService.setPaymentValidators(this.form);
+  public onSetForm(formData: ISetForm): Promise<void> {
+    return this.modal.open(formData);
   }
 }

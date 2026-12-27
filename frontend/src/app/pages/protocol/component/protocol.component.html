@@ -9,5 +9,8 @@
   [form]="form"
   [permission]="permission"
   [onSubmitForm]="onSubmitForm"
+  [hasOwnModal]="true"
   (onSetForm)="onSetForm($event)"
 />
+
+<app-protocol-modal [save]="onSubmitForm" />

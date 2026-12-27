@@ -19,8 +19,8 @@ import { IProtocolPut } from '../../../shared/api-contracts/IProtocolPut.interfa
 import { IParameterGet } from '../../../shared/api-contracts/IParameterGet.interface';
 import { IProtocolPost } from '../../../shared/api-contracts/IProtocolPost.interface';
 import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
-import { IModelFormData } from '../../../shared/interfaces/IModalFormData.interface';
 import { AppNotification } from '../../../shared/models/AppNotification.model';
+import { NotificationMessage } from '../../../shared/models/NotificationMessage.model';
 import { IProtocolDetails } from '../../../shared/interfaces/IProtocolDetails.interface';
 import { IDisplayProtocolGet } from '../../../shared/api-contracts/IDisplayProtocolGet.interface';
 import { AuthenticationService } from '../../../core/services/authentication.service';
@@ -38,8 +38,6 @@ export class ProtocolService implements IService {
   private _destroyRef = inject(DestroyRef);
 
   public entities = signal<IProtocolDetails[]>([]);
-  private _parameters: IParameterGet[] = [];
-  public protocolModalForm = signal<IModalForm[]>(this.getPutModalForm());
 
   public async getEntities(year: number): Promise<void> {
     try {
@@ -175,147 +173,6 @@ export class ProtocolService implements IService {
     return reactiveForm;
   }
 
-  public getPutModalForm(): IModalForm[] {
-    return [
-      {
-        tabName: 'Protocolo',
-        tabId: 'protocol',
-        data: [
-          {
-            type: 'text',
-            nameId: 'protocolId',
-            label: 'Protocolo',
-          },
-          {
-            type: 'date',
-
-            nameId: 'entryDate',
-            label: 'Data de Entrada',
-          },
-          {
-            type: 'date',
-
-            nameId: 'reportDate',
-            label: 'Data do Laudo',
-          },
-          {
-            type: 'chips',
-            nameId: 'crops',
-            label: 'Culturas',
-            placeholder: 'Digite uma cultura...',
-            options: this._globalDataService.cropOptions(),
-          },
-          {
-            type: 'checkbox',
-
-            nameId: 'isCollectedByClient',
-            label: 'Coleta Feita pelo Cliente?',
-          },
-        ],
-      },
-      {
-        tabName: 'Laudo',
-        tabId: 'report',
-        data: [
-          {
-            type: 'checkbox',
-            nameId: 'toUpdateValue',
-            label: 'Alterar os resultados do laudo?',
-          },
-        ],
-      },
-      {
-        tabName: 'Tipo de Laudo',
-        tabId: 'catalog',
-        data: [
-          {
-            type: 'dropdown',
-            nameId: 'catalogId',
-            label: 'Tipo de Laudo',
-            options: this._globalDataService.catalogOptions(),
-          },
-          {
-            type: 'number',
-            nameId: 'price',
-            label: 'Preço',
-          },
-        ],
-      },
-      {
-        tabName: 'Pagamento',
-        tabId: 'cashFlow',
-        data: [
-          {
-            type: 'dropdown',
-            nameId: 'transactionId',
-            label: 'Tipo de Transação',
-            options: this._globalDataService.transactionOptions(),
-          },
-          {
-            type: 'number',
-
-            nameId: 'totalPaid',
-            label: 'Total Pago',
-            placeholder: '80',
-          },
-          {
-            type: 'date',
-            nameId: 'paymentDate',
-            label: 'Data do Pagamento',
-          },
-        ],
-      },
-      {
-        tabName: 'Cliente',
-        tabId: 'client',
-        data: [
-          {
-            type: 'text',
-            nameId: 'clientTaxId',
-            placeholder: '000.000.000-00',
-            label: 'CPF/CNPJ',
-          },
-          {
-            type: 'text',
-            nameId: 'clientName',
-            placeholder: 'Paulo Cesar de Oliveira',
-            label: 'Nome',
-          },
-          {
-            type: 'dropdown',
-            nameId: 'clientId',
-            label: 'Cliente',
-            options: this._globalDataService.clientOptions(),
-          },
-        ],
-      },
-      {
-        tabName: 'Propriedade',
-        tabId: 'property',
-        data: [
-          {
-            type: 'radio',
-            nameId: 'propertyId',
-            label: 'Propriedades do cliente',
-            options: this._globalDataService.propertyOptions(),
-          },
-        ],
-      },
-      {
-        tabName: 'Parceiro',
-        tabId: 'partner',
-        data: [
-          {
-            type: 'dropdown',
-            nameId: 'partnerId',
-            label: 'Parceiro',
-            options: this._globalDataService.partnerOptions(),
-          },
-        ],
-      },
-    ];
-  }
-
   public getPostModalForm(): IModalForm[] {
     return [
       {
@@ -390,37 +247,6 @@ export class ProtocolService implements IService {
     ];
   }
 
-  public setReportParametersInModalForm(
-    parameters: IParameterGet[]
-  ): IModalForm[] {
-    this._parameters = parameters;
-    const modalForm = this.getPutModalForm();
-
-    const data = parameters
-      .filter((d) => d.inputQuantity > 0)
-      .map((d): IModelFormData => {
-        return {
-          type: 'number',
-          placeholder: '0',
-          nameId: d.parameterId + 'ValueA',
-          min: 0,
-          nameIdB: d.inputQuantity >= 2 ? d.parameterId + 'ValueB' : undefined,
-          nameIdC: d.inputQuantity === 3 ? d.parameterId + 'ValueC' : undefined,
-          label: d.parameterName,
-        };
-      });
-
-    return modalForm.map((form): IModalForm => {
-      if (form.tabId.toLowerCase() === 'report')
-        return {
-          tabId: form.tabId,
-          tabName: form.tabName,
-          data: [...form.data, ...data],
-        };
-      return form;
-    });
-  }
-
   public async getReport(data: IProtocolDetails): Promise<void> {
     const user = this._authenticationService.auth().user;
     const isPartner = user?.partnerId === null ? false : true;
@@ -443,6 +269,16 @@ export class ProtocolService implements IService {
     if (!reportId) {
       const notification = new AppNotification(ErrorMessage.noReport);
       this._notificationService.openNotification(notification);
+      return;
+    }
+
+    const futureReportError = this.getFutureReportError(
+      data.details.reportDate
+    );
+    if (futureReportError) {
+      this._notificationService.openNotification(
+        new AppNotification(futureReportError)
+      );
       return;
     }
 
@@ -650,10 +486,10 @@ export class ProtocolService implements IService {
   public getReportValues(data: any, toUpdateData: any): any {
     (data?.details?.results as IResult[])?.forEach((el) => {
       const key = `${el.parameterId}`;
-      if (el.valueC)
+      if (el.valueC != null)
         toUpdateData = { ...toUpdateData, [key + 'ValueC']: el.valueC };
 
-      if (el.valueB)
+      if (el.valueB != null)
         toUpdateData = { ...toUpdateData, [key + 'ValueB']: el.valueB };
 
       toUpdateData = { ...toUpdateData, [key + 'ValueA']: el.valueA };
@@ -662,30 +498,25 @@ export class ProtocolService implements IService {
     return toUpdateData;
   }
 
-  public disabledEnableControl(
-    form: FormGroup,
-    resultControlsNames: string[] | undefined
-  ): void {
-    const controls = ['protocolId', 'price', 'clientName'];
+  public disableReadOnlyControls(form: FormGroup): void {
+    for (const control of ['protocolId', 'price', 'clientName'])
+      form.get(control)?.disable();
+  }
 
-    controls.forEach((control) => form.get(control)?.disable());
+  // Compara só o dia: um laudo com data de hoje já pode ser baixado.
+  public getFutureReportError(
+    reportDate: string | null | undefined,
+    today: Date = new Date()
+  ): NotificationMessage | null {
+    const reportDay = reportDate?.slice(0, 10);
+    if (!reportDay || reportDay <= Utils.dateFormatter(today, true))
+      return null;
 
-    if (!resultControlsNames) return;
-    resultControlsNames.forEach((control) => form.get(control)?.disable());
-
-    const subscription = form
-      .get('toUpdateValue')
-      ?.valueChanges.subscribe((value) => {
-        if (!value) {
-          resultControlsNames.forEach((control) =>
-            form.get(control)?.disable()
-          );
-          return;
-        }
-        resultControlsNames.forEach((control) => form.get(control)?.enable());
-      });
-
-    this._destroyRef.onDestroy(() => subscription?.unsubscribe());
+    const [year, month, day] = reportDay.split('-');
+    return new NotificationMessage(
+      'Laudo ainda não liberado!',
+      `A data do laudo é ${day}/${month}/${year}. O download só pode ser feito a partir desse dia.`
+    );
   }
 
   // Chamar depois de preencher o formulário: a partir daí, trocar o cliente
@@ -711,7 +542,6 @@ export class ProtocolService implements IService {
           ?.setValue(label?.split(' | ').slice(1).join(' | ') ?? '');
 
         await this._globalDataService.getPropertyOptions(clientId);
-        this.resetForm();
       });
 
     this._destroyRef.onDestroy(() => subscription?.unsubscribe());
@@ -792,11 +622,5 @@ export class ProtocolService implements IService {
       entryDate: Utils.dateFormatter(now, true),
       reportDate: Utils.dateFormatter(reportDate, true),
     };
-  }
-
-  public resetForm(): void {
-    this.protocolModalForm.set(
-      this.setReportParametersInModalForm(this._parameters)
-    );
   }
 }

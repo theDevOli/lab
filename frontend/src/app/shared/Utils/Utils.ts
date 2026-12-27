@@ -7,6 +7,14 @@ export class Utils {
     );
   }
 
+  // Para comparar textos sem diferenciar acentos nem maiúsculas.
+  static normalize(value: unknown): string {
+    return String(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase();
+  }
+
   static toCash(num: number | null): string {
     if (!num) return 'R$0,00';
     if (typeof num === 'string') return `R$${num}`;

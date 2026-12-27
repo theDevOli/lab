@@ -83,6 +83,8 @@ export class TableComponent implements OnChanges {
   public form = input.required<FormGroup<any>>();
   public onSubmitForm = input.required<Function>();
   public permission = input.required<boolean | null | undefined>();
+  // A tela que tem janela própria a abre ao receber `onSetForm`.
+  public hasOwnModal = input(false);
   public filteredDatum: any[] = [];
   public paginatedDatum: any[] = [];
   public searchTerm = '';
@@ -128,13 +130,13 @@ export class TableComponent implements OnChanges {
   }
 
   private applyFilter(): void {
-    const term = this.normalize(this.searchTerm);
+    const term = Utils.normalize(this.searchTerm);
     // CPF, CNPJ e telefone podem ser digitados sem a pontuação.
     const digits = /^[\d\s().\/-]+$/.test(term) ? term.replace(/\D/g, '') : '';
 
     this.filteredDatum = this.datum().filter((data) =>
       this.getCells(data).some(({ value }) => {
-        const text = this.normalize(value);
+        const text = Utils.normalize(value);
         return (
           text.includes(term) ||
           (digits !== '' && text.replace(/[\s().\/-]/g, '').includes(digits))
@@ -143,29 +145,19 @@ export class TableComponent implements OnChanges {
     );
   }
 
-  private normalize(value: unknown): string {
-    return String(value)
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase();
-  }
-
   public onAddData(): void {
     this._currentData = null;
     this.modalHeading = this.newRecord() ?? this.title();
     this.form().reset();
     this.onSetForm.emit({ method: 'POST', data: null, toUpdateData: null });
-    this.modal.open();
+    if (!this.hasOwnModal()) this.modal.open();
   }
 
   public onSetMonth(month: Month): void {
     this._globalDataService.setMonth(month);
   }
 
-  public async onEditData(
-    data: object,
-    initialTab: string | null = null
-  ): Promise<void> {
+  public async onEditData(data: object, section?: string): Promise<void> {
     // As primeiras colunas identificam o registro que está sendo editado.
     this.modalHeading = this.getCells(data)
       .slice(0, this.title() === 'Nível de Permissão' ? 1 : 2)
@@ -194,8 +186,9 @@ export class TableComponent implements OnChanges {
       method: 'PUT',
       data,
       toUpdateData: updatedData,
+      section,
     });
-    this.modal.open(initialTab);
+    if (!this.hasOwnModal()) this.modal.open();
   }
 
   private getSanitizedValue(

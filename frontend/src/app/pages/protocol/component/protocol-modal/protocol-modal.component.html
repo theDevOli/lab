@@ -1,0 +1,342 @@
+<div
+  class="modal fade"
+  id="protocolModal"
+  tabindex="-1"
+  aria-labelledby="protocolModalLabel"
+  #protocolModal
+>
+  <div
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
+  >
+    <div class="modal-content">
+      @if(data; as protocol){
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="protocolModalLabel">{{ heading }}</h5>
+          <div class="badges">
+            <span class="status" [class.done]="protocol.isPaid === 'Sim'">{{
+              paymentStatus
+            }}</span>
+            <span
+              class="status"
+              [class.done]="protocol.reportStatus === 'Pronto'"
+              >Laudo {{ protocol.reportStatus.toLowerCase() }}</span
+            >
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Fechar"
+        ></button>
+      </div>
+
+      <form class="modal-body" [formGroup]="form">
+        <div [hidden]="view !== 'edit'">
+          <section aria-labelledby="clientTitle">
+            <div class="section-header">
+              <h6 id="clientTitle">Cliente e propriedade</h6>
+              @if(!isChangingClient){
+              <button
+                type="button"
+                class="btn btn-sm btn-row"
+                id="changeClient"
+                (click)="isChangingClient = true"
+              >
+                Trocar
+              </button>
+              }
+            </div>
+            @if(isChangingClient){
+            <div class="fields">
+              <div>
+                <label for="clientTaxId" class="form-label"
+                  >Buscar por CPF/CNPJ ou nome</label
+                >
+                <input
+                  type="search"
+                  class="form-control"
+                  id="clientTaxId"
+                  placeholder="Digite e tecle Enter"
+                  formControlName="clientTaxId"
+                  (change)="onSearchClient($event)"
+                />
+              </div>
+              <div>
+                <label for="clientId" class="form-label">Cliente</label>
+                <select
+                  class="form-select"
+                  id="clientId"
+                  formControlName="clientId"
+                >
+                  <option [ngValue]="null">Selecione uma opção</option>
+                  @for(option of clientOptions();track option.value){
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+                @if(clientOptions().length === 0){
+                <p class="hint">Nenhum cliente encontrado.</p>
+                }
+              </div>
+              <fieldset class="wide" id="properties">
+                <legend class="form-label">Propriedade</legend>
+                @for(option of propertyOptions();track option.value){
+                <div class="form-check">
+                  <input
+                    type="radio"
+                    class="form-check-input"
+                    [id]="'propertyId' + option.value"
+                    [value]="option.value"
+                    formControlName="propertyId"
+                  />
+                  <label
+                    class="form-check-label"
+                    [for]="'propertyId' + option.value"
+                    >{{ option.label }}</label
+                  >
+                </div>
+                } @empty {
+                <p class="hint">Nenhuma propriedade cadastrada para o cliente.</p>
+                }
+              </fieldset>
+              <div>
+                <label for="partnerId" class="form-label">Parceiro</label>
+                <select
+                  class="form-select"
+                  id="partnerId"
+                  formControlName="partnerId"
+                >
+                  <option [ngValue]="null">Nenhum</option>
+                  @for(option of partnerOptions();track option.value){
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            } @else {
+            <p class="summary" id="clientSummary">{{ clientLabel }}</p>
+            <p class="hint">{{ propertyLabel }}</p>
+            <p class="hint">Parceiro: {{ partnerLabel }}</p>
+            }
+          </section>
+
+          <section aria-labelledby="analysisTitle">
+            <div class="section-header">
+              <h6 id="analysisTitle">Análise</h6>
+              <button
+                type="button"
+                class="btn btn-sm btn-row"
+                id="openResults"
+                [disabled]="isCatalogChanged"
+                (click)="setView('results')"
+              >
+                {{
+                  protocol.reportStatus === "Pronto"
+                    ? "Ver resultados"
+                    : "Lançar resultados"
+                }}
+              </button>
+            </div>
+            <div class="fields">
+              <div>
+                <label for="catalogId" class="form-label">Tipo de laudo</label>
+                <select
+                  class="form-select"
+                  id="catalogId"
+                  formControlName="catalogId"
+                  (change)="onChangeCatalog()"
+                >
+                  <option [ngValue]="null">Selecione uma opção</option>
+                  @for(option of catalogOptions();track option.value){
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+                @if(isCatalogChanged){
+                <p class="hint">
+                  Salve a troca para lançar os resultados do novo tipo.
+                </p>
+                }
+              </div>
+              <div>
+                <label for="entryDate" class="form-label"
+                  >Data de entrada</label
+                >
+                <input
+                  type="date"
+                  class="form-control"
+                  id="entryDate"
+                  formControlName="entryDate"
+                />
+              </div>
+              <div>
+                <label for="reportDate" class="form-label">Data do laudo</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  id="reportDate"
+                  formControlName="reportDate"
+                />
+              </div>
+              @if(form.get('catalogId')?.value <= 3){
+              <div>
+                <label for="crops" class="form-label">Culturas</label>
+                <app-chip-input
+                  [formGroup]="form"
+                  [chipInput]="cropInput"
+                  (value)="onSetCrops($event)"
+                />
+              </div>
+              }
+              <div class="form-check wide">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="isCollectedByClient"
+                  formControlName="isCollectedByClient"
+                />
+                <label class="form-check-label" for="isCollectedByClient"
+                  >Coleta feita pelo cliente</label
+                >
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="paymentTitle">
+            <div class="section-header">
+              <h6 id="paymentTitle">Pagamento</h6>
+              @if(balance; as balance){
+              <span
+                class="status"
+                id="balance"
+                [class.done]="balance.isPaid"
+                >{{ balance.label }}</span
+              >
+              }
+            </div>
+            <div class="fields">
+              <div>
+                <label for="price" class="form-label">Preço (R$)</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="price"
+                  formControlName="price"
+                />
+              </div>
+              <div>
+                <label for="totalPaid" class="form-label"
+                  >Total pago (R$)</label
+                >
+                <input
+                  type="number"
+                  class="form-control"
+                  id="totalPaid"
+                  min="0"
+                  step="any"
+                  formControlName="totalPaid"
+                  #totalPaid
+                />
+              </div>
+              <div>
+                <label for="transactionId" class="form-label"
+                  >Forma de pagamento</label
+                >
+                <select
+                  class="form-select"
+                  id="transactionId"
+                  formControlName="transactionId"
+                >
+                  <option [ngValue]="null">Selecione uma opção</option>
+                  @for(option of transactionOptions();track option.value){
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label for="paymentDate" class="form-label"
+                  >Data do pagamento</label
+                >
+                <input
+                  type="date"
+                  class="form-control"
+                  id="paymentDate"
+                  formControlName="paymentDate"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div
+          id="results"
+          [hidden]="view !== 'results'"
+          (input)="onChangeResults()"
+        >
+          <p class="hint">
+            Ao alterar um resultado, preencha todos os campos desta tela.
+          </p>
+          @for(parameter of parameters;track parameter.parameterId){
+          <fieldset class="result">
+            <legend>{{ parameter.parameterName }}</legend>
+            @for(field of getResultFields(parameter);track field.name){
+            <div>
+              <label [for]="field.name" class="form-label">{{
+                field.label
+              }}</label>
+              <input
+                type="number"
+                class="form-control form-control-sm"
+                min="0"
+                step="any"
+                [id]="field.name"
+                [formControlName]="field.name"
+              />
+            </div>
+            }
+          </fieldset>
+          } @empty {
+          <p>Este tipo de laudo não tem resultados para digitar.</p>
+          }
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        @if(errors.length > 0){
+        <div class="error-messages" role="alert">
+          @for(error of errors;track error){
+          <span>{{ error }}</span>
+          }
+        </div>
+        }
+        <span class="pending" aria-live="polite">
+          @if(pendingChanges === 1){ 1 alteração não salva }
+          @if(pendingChanges > 1){ {{ pendingChanges }} alterações não salvas }
+        </span>
+        @if(view === 'results'){
+        <button
+          type="button"
+          class="btn btn-row"
+          id="backToProtocol"
+          (click)="setView('edit')"
+        >
+          Voltar ao protocolo
+        </button>
+        } @else {
+        <button type="button" class="btn btn-row" data-bs-dismiss="modal">
+          Fechar
+        </button>
+        }
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="saving"
+          (click)="onSave()"
+        >
+          {{ saving ? "Salvando..." : "Salvar" }}
+        </button>
+      </div>
+      }
+    </div>
+  </div>
+</div>

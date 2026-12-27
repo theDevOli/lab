@@ -19,7 +19,6 @@ import { NotificationsService } from '../../services/notifications.service';
 import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { NotificationMessage } from '../../../shared/models/NotificationMessage.model';
 import { GlobalDataService } from '../../services/global-data.service';
-import { ProtocolService } from '../../../pages/protocol/service/protocol.service';
 import { PropertyService } from '../../../pages/property/service/property.service';
 
 declare var bootstrap: any;
@@ -41,7 +40,6 @@ export class ModalComponent {
   private _propertyNameService = inject(PropertyNameService);
   private _notificationService = inject(NotificationsService);
   private _globalDataService = inject(GlobalDataService);
-  private _protocolService = inject(ProtocolService);
   private _propertyService = inject(PropertyService);
 
   public modalTitle = input.required<string>();
@@ -74,9 +72,9 @@ export class ModalComponent {
     this.modalInstance?.dispose();
   }
 
-  public open(initialTab: string | null = null): void {
+  public open(): void {
     this._opener = document.activeElement as HTMLElement | null;
-    this.selectTab(initialTab);
+    this.selectFirstTab();
     this.modalInstance?.show();
   }
 
@@ -128,29 +126,20 @@ export class ModalComponent {
     const target = event.target as HTMLInputElement;
     const value = target.value;
 
-    if (this.modalTitle() === 'Protocolo' && target.id === 'clientTaxId') {
-      await this._globalDataService.setClientOptionsByTaxId(value);
-      this._protocolService.resetForm();
-    }
-
     if (this.modalTitle() === 'Propriedades' && target.id === 'clientTaxId') {
       await this._globalDataService.setClientOptionsByTaxId(value);
       this._propertyService.resetPOSTModalForm();
     }
   }
 
-  private selectTab(tabId: string | null): void {
+  private selectFirstTab(): void {
     const element: HTMLElement = this.myModalElement.nativeElement;
-    const index = Math.max(
-      this.modalForm().findIndex((form) => form.tabId === tabId),
-      0
-    );
 
     for (const selector of ['.nav-link', '.tab-pane'])
       element.querySelectorAll(selector).forEach((tab, tabIndex) => {
-        tab.classList.toggle('active', tabIndex === index);
+        tab.classList.toggle('active', tabIndex === 0);
         if (selector === '.nav-link')
-          tab.setAttribute('aria-selected', String(tabIndex === index));
+          tab.setAttribute('aria-selected', String(tabIndex === 0));
       });
   }
 }
