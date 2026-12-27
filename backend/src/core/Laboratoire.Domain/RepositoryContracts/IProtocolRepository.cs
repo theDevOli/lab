@@ -10,8 +10,6 @@ public interface IProtocolRepository
     Task<Protocol?> GetProtocolByProtocolIdAsync(string? protocolId);
     Task<bool> DoesProtocolExistByReportIdAsync(Guid? reportId);
     Task<Protocol?> GetProtocolByReportIdAsync(Guid? reportId);
-    Task<Protocol?> GetUniqueProtocolAsync(Protocol protocol);
-    Task<bool> DoesProtocolExistByUniqueAsync(Protocol protocol);
     Task<bool> DoesProtocolExistByProtocolIdAsync(Protocol protocol);
     Task<bool> DoesProtocolExistByProtocolIdAsync(string? protocolId);
     Task<bool> IsProtocolDoubled(string? protocolId);

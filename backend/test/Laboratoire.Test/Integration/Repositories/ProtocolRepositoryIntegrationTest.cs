@@ -112,31 +112,6 @@ public class ProtocolRepositoryIntegrationTest
     }
 
     [Fact]
-    public async Task GetUniqueProtocolAsync_ShouldSucceed()
-    {
-        // Arrange
-        var firstProtocol = (await _repository.GetAllProtocolsAsync()).FirstOrDefault();
-        // Act
-        var protocol = await _repository.GetUniqueProtocolAsync(firstProtocol!);
-
-        // Assert
-        Assert.NotNull(protocol);
-        Assert.IsType<Protocol>(protocol);
-    }
-
-    [Fact]
-    public async Task DoesProtocolExistByUniqueAsync_ShouldSucceed()
-    {
-        // Arrange
-        var firstProtocol = (await _repository.GetAllProtocolsAsync()).FirstOrDefault();
-        // Act
-        var protocol = await _repository.DoesProtocolExistByUniqueAsync(firstProtocol!);
-
-        // Assert
-        Assert.True(protocol);
-    }
-
-    [Fact]
     public async Task DoesProtocolExistByProtocolIdAsync_WhenProtocolIsParameter_ShouldSucceed()
     {
         // Arrange

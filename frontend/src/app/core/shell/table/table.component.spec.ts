@@ -100,4 +100,38 @@ describe('TableComponent', () => {
     await table.onModalSave(table.form());
     expect(close).toHaveBeenCalledTimes(1);
   });
+
+  it('reserva uma vez só quando o botão recebe clique duplo', async () => {
+    const fixture = setup();
+    fixture.componentRef.setInput('title', 'Protocolo');
+    fixture.detectChanges();
+    const table = fixture.componentInstance;
+    let finish = (_ok: boolean) => {};
+    const post = spyOn(
+      (table as any)._globalService,
+      'postProtocolRequest'
+    ).and.callFake(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    spyOn((table as any)._protocolService, 'getEntities').and.resolveTo();
+    const button = fixture.nativeElement.querySelector('.spots button');
+    const reserve = () => {
+      table.quantity.nativeElement.value = '2';
+      return table.addProtocolSpot(new Event('submit'));
+    };
+
+    const first = reserve();
+    await reserve();
+    fixture.detectChanges();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBeTrue();
+
+    finish(true);
+    await first;
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+
+    const next = reserve();
+    finish(true);
+    await next;
+    expect(post).toHaveBeenCalledTimes(2);
+  });
 });

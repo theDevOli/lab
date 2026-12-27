@@ -60,7 +60,13 @@
         required
         #quantity
       />
-      <button type="submit" class="btn btn-sm btn-primary">Reservar</button>
+      <button
+        type="submit"
+        class="btn btn-sm btn-primary"
+        [disabled]="reserving"
+      >
+        {{ reserving ? "Reservando..." : "Reservar" }}
+      </button>
     </form>
     }
 

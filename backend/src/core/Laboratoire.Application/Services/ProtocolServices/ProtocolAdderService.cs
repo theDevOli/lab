@@ -22,13 +22,7 @@ public class ProtocolAdderService
         var protocol = protocolDto.ToProtocol();
         logger.LogDebug("Converted DTO to Protocol entity: {@Protocol}", protocol);
 
-        var exists = await protocolRepository.DoesProtocolExistByUniqueAsync(protocol);
-        if (exists)
-        {
-            logger.LogWarning("Conflict detected: a protocol with the same unique fields already exists.");
-            return Error.SetError(ErrorMessage.ConflictPost, 409);
-        }
-
+        // Two protocols with the same data are valid: a client may bring equal samples on the same day.
         var protocolId = await protocolRepository.AddProtocolAsync(protocol);
         logger.LogInformation("Protocol successfully added with ID: {ProtocolId}", protocolId);
 

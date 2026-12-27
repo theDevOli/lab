@@ -90,6 +90,7 @@ export class TableComponent implements OnChanges {
   public searchTerm = '';
   public modalHeading = '';
   public saving = false;
+  public reserving = false;
 
   ngOnChanges(): void {
     this.applyFilter();
@@ -254,14 +255,22 @@ export class TableComponent implements OnChanges {
 
   public async addProtocolSpot(event: Event): Promise<void> {
     event.preventDefault();
+    // Um clique duplo reservaria as vagas duas vezes.
+    if (this.reserving) return;
     const quantity = Number(this.quantity.nativeElement.value);
     if (!Number.isInteger(quantity) || quantity < 1) return;
-    const ok = await this._globalService.postProtocolRequest(quantity);
-    if (ok) {
-      this.quantity.nativeElement.value = '';
-      const year = this._globalDataService.year();
-      await this._protocolService.getEntities(year);
-      this._globalDataService.setIsChipDisabled(false);
+
+    this.reserving = true;
+    try {
+      const ok = await this._globalService.postProtocolRequest(quantity);
+      if (ok) {
+        this.quantity.nativeElement.value = '';
+        const year = this._globalDataService.year();
+        await this._protocolService.getEntities(year);
+        this._globalDataService.setIsChipDisabled(false);
+      }
+    } finally {
+      this.reserving = false;
     }
   }
 }

@@ -41,8 +41,10 @@ public class CropsNormalizationAdderServiceTest
         _repositoryMock.Verify(r => r.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>()), Times.Never);
     }
 
-    [Fact]
-    public async Task AddCropsAsync_ShouldReturnSuccess_WhenNoCropsProvided()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AddCropsAsync_ShouldOnlyDelete_WhenNoCropsProvided(bool isEmptyList)
     {
         // Arrange
         string protocolId = "P1";
@@ -50,7 +52,7 @@ public class CropsNormalizationAdderServiceTest
                     .ReturnsAsync(Error.SetSuccess());
 
         // Act
-        var result = await _service.AddCropsAsync(null, protocolId);
+        var result = await _service.AddCropsAsync(isEmptyList ? [] : null, protocolId);
 
         // Assert
         Assert.False(result.IsNotSuccess());

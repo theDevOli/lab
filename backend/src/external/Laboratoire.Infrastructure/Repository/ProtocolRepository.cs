@@ -64,26 +64,6 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     WHERE 
         report_id = @ReportIdParameter;
     """;
-    private readonly string _getUniqueProtocolSql =
-    $"""
-    SELECT 
-        protocol_id AS {nameof(Protocol.ProtocolId)},
-        cash_flow_id AS {nameof(Protocol.CashFlowId)},
-        report_id AS {nameof(Protocol.ReportId)},
-        client_id AS {nameof(Protocol.ClientId)},
-        property_id AS {nameof(Protocol.PropertyId)},
-        partner_id AS {nameof(Protocol.PartnerId)},
-        catalog_id AS {nameof(Protocol.CatalogId)},
-        entry_date AS {nameof(Protocol.EntryDate)},
-        report_date AS {nameof(Protocol.ReportDate)},
-        is_collected_by_client AS {nameof(Protocol.IsCollectedByClient)}
-    FROM 
-        document.protocol
-    WHERE 
-        client_id = @ClientIdParameter
-        AND property_id = @PropertyIdParameter
-        AND cash_flow_id = @CashFlowIdParameter;
-    """;
     private readonly string _getProtocolYear =
     $"""
     SELECT DISTINCT 
@@ -283,8 +263,6 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     => await GetProtocolByProtocolIdAsync(protocolId) is not null;
     public async Task<bool> DoesProtocolExistByReportIdAsync(Guid? reportId)
     => await GetProtocolByReportIdAsync(reportId) is not null;
-    public async Task<bool> DoesProtocolExistByUniqueAsync(Protocol protocol)
-    => await GetUniqueProtocolAsync(protocol) is not null;
     public async Task<IEnumerable<Protocol>> GetAllProtocolsAsync()
     => await dapper.LoadDataAsync<Protocol>(_getAllProtocolsSql);
 
@@ -312,15 +290,6 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     }
     public Task<IEnumerable<T>> GetProtocolYearsAsync<T>()
     => dapper.LoadDataAsync<T>(_getProtocolYear);
-    public async Task<Protocol?> GetUniqueProtocolAsync(Protocol protocol)
-    {
-        DynamicParameters parameters = new DynamicParameters();
-        parameters.Add("@ClientIdParameter", protocol.ClientId, DbType.Guid);
-        parameters.Add("@PropertyIdParameter", protocol.PropertyId, DbType.Int32);
-        parameters.Add("@CashFlowIdParameter", protocol.CashFlowId, DbType.Int32);
-
-        return await dapper.LoadDataSingleAsync<Protocol>(_getUniqueProtocolSql, parameters);
-    }
     public async Task<bool> IsProtocolDoubled(string? protocolId)
     {
         DynamicParameters parameters = new DynamicParameters();

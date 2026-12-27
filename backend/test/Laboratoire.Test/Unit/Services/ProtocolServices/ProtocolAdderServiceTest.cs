@@ -33,24 +33,22 @@ public class ProtocolAdderServiceTest
     }
 
     [Fact]
-    public async Task AddProtocolAsync_ShouldReturnConflict_WhenProtocolExists()
+    public async Task AddProtocolAsync_ShouldAcceptProtocolsWithTheSameData()
     {
         // Arrange
-        var dto = new ProtocolDtoAdd();
-        _protocolRepoMock.Setup(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()))
-                         .ReturnsAsync(true);
+        var dto = new ProtocolDtoAdd { ClientId = Guid.NewGuid(), PropertyId = 1, CatalogId = 3, EntryDate = new DateTime(2026, 12, 27) };
+        _protocolRepoMock.SetupSequence(r => r.AddProtocolAsync(It.IsAny<Protocol>()))
+                         .ReturnsAsync("0001/2026")
+                         .ReturnsAsync("0002/2026");
 
         // Act
-        var result = await _service.AddProtocolAsync(dto);
+        var first = await _service.AddProtocolAsync(dto);
+        var second = await _service.AddProtocolAsync(dto);
 
         // Assert
-        Assert.True(result.IsNotSuccess());
-        Assert.Equal(409, result.StatusCode);
-        Assert.Equal(ErrorMessage.ConflictPost, result.Message);
-        _protocolRepoMock.Verify(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()), Times.Once);
-        _protocolRepoMock.Verify(r => r.AddProtocolAsync(It.IsAny<Protocol>()), Times.Never);
-        _cashFlowAdderMock.Verify(r => r.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()), Times.Never);
-        _cropsAdderMock.Verify(r => r.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>(), It.IsAny<string>()), Times.Never);
+        Assert.False(first.IsNotSuccess());
+        Assert.False(second.IsNotSuccess());
+        _protocolRepoMock.Verify(r => r.AddProtocolAsync(It.IsAny<Protocol>()), Times.Exactly(2));
     }
 
     [Fact]
@@ -58,8 +56,6 @@ public class ProtocolAdderServiceTest
     {
         // Arrange
         var dto = new ProtocolDtoAdd { TotalPaid = 100 };
-        _protocolRepoMock.Setup(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()))
-                         .ReturnsAsync(false);
         _protocolRepoMock.Setup(r => r.AddProtocolAsync(It.IsAny<Protocol>()))
                          .ReturnsAsync(It.IsAny<string>());
         _cashFlowAdderMock.Setup(c => c.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()))
@@ -71,7 +67,6 @@ public class ProtocolAdderServiceTest
         // Assert
         Assert.True(result.IsNotSuccess());
         Assert.Equal(500, result.StatusCode);
-        _protocolRepoMock.Verify(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()), Times.Once);
         _protocolRepoMock.Verify(r => r.AddProtocolAsync(It.IsAny<Protocol>()), Times.Once);
         _cashFlowAdderMock.Verify(r => r.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()), Times.Once);
         _cropsAdderMock.Verify(r => r.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>(), It.IsAny<string>()), Times.Never);
@@ -83,8 +78,6 @@ public class ProtocolAdderServiceTest
         // Arrange
         var dto = new ProtocolDtoAdd { TotalPaid = null, Crops = [1, 2] };
 
-        _protocolRepoMock.Setup(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()))
-                         .ReturnsAsync(false);
         _protocolRepoMock.Setup(r => r.AddProtocolAsync(It.IsAny<Protocol>()))
                          .ReturnsAsync(It.IsAny<string>());
         _cropsAdderMock.Setup(c => c.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>(), It.IsAny<string>()))
@@ -96,7 +89,6 @@ public class ProtocolAdderServiceTest
         // Assert
         Assert.True(result.IsNotSuccess());
         Assert.Equal(500, result.StatusCode);
-        _protocolRepoMock.Verify(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()), Times.Once);
         _protocolRepoMock.Verify(r => r.AddProtocolAsync(It.IsAny<Protocol>()), Times.Once);
         _cashFlowAdderMock.Verify(r => r.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()), Times.Never);
         _cropsAdderMock.Verify(r => r.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>(), It.IsAny<string>()), Times.Once);
@@ -107,8 +99,6 @@ public class ProtocolAdderServiceTest
     {
         // Arrange
         var dto = new ProtocolDtoAdd { TotalPaid = 100, Crops = [1, 2] };
-        _protocolRepoMock.Setup(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()))
-                         .ReturnsAsync(false);
         _protocolRepoMock.Setup(r => r.AddProtocolAsync(It.IsAny<Protocol>()))
                          .ReturnsAsync(It.IsAny<string>());
         _cashFlowAdderMock.Setup(c => c.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()))
@@ -123,7 +113,6 @@ public class ProtocolAdderServiceTest
         Assert.False(result.IsNotSuccess());
         Assert.Equal(0, result.StatusCode);
         Assert.Null(result.Message);
-        _protocolRepoMock.Verify(r => r.DoesProtocolExistByUniqueAsync(It.IsAny<Protocol>()), Times.Once);
         _protocolRepoMock.Verify(r => r.AddProtocolAsync(It.IsAny<Protocol>()), Times.Once);
         _cashFlowAdderMock.Verify(r => r.AddCashFlowAsync(It.IsAny<CashFlow>(), It.IsAny<Protocol>()), Times.Once);
         _cropsAdderMock.Verify(r => r.AddCropsAsync(It.IsAny<IEnumerable<CropsNormalization>>(), It.IsAny<string>()), Times.Once);

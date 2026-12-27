@@ -24,7 +24,7 @@ public class CropsNormalizationAdderService
             return deleteError;
         }
 
-        if (cropsNormalization is null)
+        if (cropsNormalization is null || !cropsNormalization.Any())
         {
             logger.LogInformation("No crops provided to add for protocol ID: {ProtocolId}. Only deletion performed.", protocolId);
             return Error.SetSuccess();
