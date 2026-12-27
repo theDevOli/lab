@@ -156,12 +156,11 @@
             </li>
           </ul>
         </li>
-        <!-- } @if(auth().permission?.chemical!== null){ -->
-        } @if(false){
+        } @if(auth().permission?.chemical!==null){
         <li class="nav-item">
           <a
             class="nav-link"
-            routerLink="/regentes"
+            routerLink="/reagentes"
             routerLinkActive="active"
             data-bs-toggle="collapse"
             data-bs-target="#navbarSupportedContent"

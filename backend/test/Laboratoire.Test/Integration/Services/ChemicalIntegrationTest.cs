@@ -41,7 +41,7 @@ public class ChemicalIntegrationTest
         (normalizationRepository, chemicalDeletionNormalizationService, NullLogger<ChemicalsNormalizationAdderService>.Instance);
 
         var service =
-        new ChemicalUpdatableService(repository, chemicalAdderNormalizationService, NullLogger<ChemicalUpdatableService>.Instance);
+        new ChemicalUpdatableService(repository, chemicalAdderNormalizationService, chemicalDeletionNormalizationService, NullLogger<ChemicalUpdatableService>.Instance);
 
         var now = DateTime.Now;
         Chemical newChemical = new()

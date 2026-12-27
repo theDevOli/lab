@@ -112,8 +112,11 @@ export class ModalComponent {
       if (control.errors)
         errors.push(
           `${this._propertyNameService.getPropertyName(key)}: ${
-            control.errors['required'] ? 'preencha' : 'corrija'
-          } este campo.`
+            control.errors['message'] ??
+            `${
+              control.errors['required'] ? 'preencha' : 'corrija'
+            } este campo.`
+          }`
         );
     }
 

@@ -112,8 +112,8 @@ export class TableComponent implements OnChanges {
       .map(([key, value]) => ({
         key,
         value: value ?? '-',
-        badge: ['isPaid', 'reportStatus', 'isActive'].includes(key)
-          ? ['Sim', 'Pronto'].includes(value)
+        badge: ['isPaid', 'reportStatus', 'isActive', 'expireStatus'].includes(key)
+          ? ['Sim', 'Pronto', 'No prazo'].includes(value)
             ? 'done'
             : 'pending'
           : null,

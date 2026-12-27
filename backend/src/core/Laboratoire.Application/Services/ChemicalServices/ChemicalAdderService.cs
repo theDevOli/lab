@@ -22,6 +22,13 @@ public class ChemicalAdderService
         logger.LogInformation("Starting chemical addition process for: {ChemicalName}, {Concentration}",
     chemicalDto.ChemicalName, chemicalDto.Concentration);
 
+        // Conferido antes de gravar, para o reagente não ficar salvo pela metade.
+        if (chemicalDto.Hazards?.Contains(null) is true)
+        {
+            logger.LogWarning("Null hazard ID received for chemical: {ChemicalName}", chemicalDto.ChemicalName);
+            return Error.SetError(ErrorMessage.BadRequestIdNotNull, 400);
+        }
+
         var chemical = chemicalDto.ToChemical();
 
         var exists = await chemicalRepository.DoesChemicalExistByNameAndConcentrationAsync(chemical);
@@ -42,10 +49,10 @@ public class ChemicalAdderService
 
         chemical.ChemicalId = chemicalId;
         var hazards = chemical.LinkHazards(chemicalDto.Hazards);
-        if (hazards is null)
+        if (hazards is null or [])
         {
-            logger.LogWarning("No valid hazards provided for chemical ID: {ChemicalId}", chemicalId);
-            return Error.SetError("There are no such hazards on the database.", 404);
+            logger.LogInformation("Chemical ID {ChemicalId} added without hazards.", chemicalId);
+            return Error.SetSuccess();
         }
         return await chemicalsNormalizationAdderService.AddHazardAsync(hazards);
 

@@ -40,8 +40,12 @@ public class Chemical
     public override int GetHashCode()
     => HashCode.Combine(this.ChemicalName, this.Concentration);
 
+    // Editar o próprio registro sem mudar nome e concentração não é repetição.
+    public bool ConflictsWith(Chemical? other)
+    => other is not null && other.ChemicalId != ChemicalId && Equals(other);
+
     public ChemicalsNormalization[]? LinkHazards(IEnumerable<int?>? hazardIds)
-    => hazardIds?.Select(hazardId => new ChemicalsNormalization()
+    => hazardIds?.Distinct().Select(hazardId => new ChemicalsNormalization()
     {
         ChemicalId = ChemicalId,
         HazardId = hazardId

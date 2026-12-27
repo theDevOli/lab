@@ -13,6 +13,7 @@ public class ChemicalUpdatableServiceTest
 {
     private readonly Mock<IChemicalRepository> _chemicalRepositoryMock;
     private readonly Mock<IChemicalsNormalizationAdderService> _normalizationAdderMock;
+    private readonly Mock<IChemicalsNormalizationDeleterService> _normalizationDeleterMock = new();
     private readonly Mock<ILogger<ChemicalUpdatableService>> _loggerMock;
     private readonly ChemicalUpdatableService _service;
 
@@ -25,6 +26,7 @@ public class ChemicalUpdatableServiceTest
         _service = new ChemicalUpdatableService(
             _chemicalRepositoryMock.Object,
             _normalizationAdderMock.Object,
+            _normalizationDeleterMock.Object,
             _loggerMock.Object
         );
     }
@@ -33,8 +35,8 @@ public class ChemicalUpdatableServiceTest
     public async Task UpdateChemicalAsync_ShouldReturnConflict_WhenChemicalNameAndConcentrationConflict()
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%" };
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(true);
+        _chemicalRepositoryMock.Setup(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()))
+                               .ReturnsAsync(new Chemical { ChemicalId = 2, ChemicalName = "Water", Concentration = "100%" });
 
         var result = await _service.UpdateChemicalAsync(dto);
 
@@ -42,7 +44,7 @@ public class ChemicalUpdatableServiceTest
         Assert.Equal(ErrorMessage.ConflictPost, result.Message);
         Assert.Equal(409, result.StatusCode);
         _chemicalRepositoryMock
-        .Verify(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
+        .Verify(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
         .Verify(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()), Times.Never);
         _chemicalRepositoryMock
@@ -55,8 +57,6 @@ public class ChemicalUpdatableServiceTest
     public async Task UpdateChemicalAsync_ShouldReturnNotFound_WhenChemicalDoesNotExist()
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%" };
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(false);
         _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
                                .ReturnsAsync(false);
 
@@ -66,7 +66,7 @@ public class ChemicalUpdatableServiceTest
         Assert.Equal(ErrorMessage.NotFound, result.Message);
         Assert.Equal(404, result.StatusCode);
         _chemicalRepositoryMock
-        .Verify(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
+        .Verify(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
         .Verify(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
@@ -79,8 +79,6 @@ public class ChemicalUpdatableServiceTest
     public async Task UpdateChemicalAsync_ShouldReturnDbError_WhenUpdateFails()
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%" };
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(false);
         _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
                                .ReturnsAsync(true);
         _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()))
@@ -92,7 +90,7 @@ public class ChemicalUpdatableServiceTest
         Assert.Equal(ErrorMessage.DbError, result.Message);
         Assert.Equal(500, result.StatusCode);
         _chemicalRepositoryMock
-        .Verify(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
+        .Verify(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
         .Verify(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
@@ -105,8 +103,6 @@ public class ChemicalUpdatableServiceTest
     public async Task UpdateChemicalAsync_ShouldReturnSuccess_WhenNoHazardsProvided()
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Hazards = null };
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(false);
         _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
                                .ReturnsAsync(true);
         _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()))
@@ -118,7 +114,7 @@ public class ChemicalUpdatableServiceTest
         Assert.Null(result.Message);
         Assert.Equal(0, result.StatusCode);
         _chemicalRepositoryMock
-        .Verify(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
+        .Verify(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
         .Verify(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()), Times.Once);
         _chemicalRepositoryMock
@@ -132,8 +128,6 @@ public class ChemicalUpdatableServiceTest
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Hazards = [1, 2] };
 
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(false);
         _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
                                .ReturnsAsync(true);
         _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()))
@@ -151,12 +145,56 @@ public class ChemicalUpdatableServiceTest
     }
 
     [Fact]
+    public async Task UpdateChemicalAsync_ShouldSucceed_WhenOnlyTheQuantityChanges()
+    {
+        var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Quantity = 5 };
+        _chemicalRepositoryMock.Setup(r => r.GetChemicalByNameAndConcentrationAsync(It.IsAny<Chemical>()))
+                               .ReturnsAsync(new Chemical { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Quantity = 9 });
+        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
+                               .ReturnsAsync(true);
+        _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.Is<Chemical>(c => c.Quantity == 5)))
+                               .ReturnsAsync(true);
+
+        var result = await _service.UpdateChemicalAsync(dto);
+
+        Assert.False(result.IsNotSuccess());
+    }
+
+    [Fact]
+    public async Task UpdateChemicalAsync_ShouldRemoveHazards_WhenListIsEmpty()
+    {
+        var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Hazards = [] };
+        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
+                               .ReturnsAsync(true);
+        _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()))
+                               .ReturnsAsync(true);
+        _normalizationDeleterMock.Setup(s => s.DeleteHazardAsync(1))
+                                 .ReturnsAsync(Error.SetSuccess());
+
+        var result = await _service.UpdateChemicalAsync(dto);
+
+        Assert.False(result.IsNotSuccess());
+        _normalizationDeleterMock.Verify(s => s.DeleteHazardAsync(1), Times.Once);
+        _normalizationAdderMock
+        .Verify(r => r.AddHazardAsync(It.IsAny<IEnumerable<ChemicalsNormalization>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateChemicalAsync_ShouldSaveNothing_WhenAHazardIsNull()
+    {
+        var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Hazards = [1, null] };
+
+        var result = await _service.UpdateChemicalAsync(dto);
+
+        Assert.Equal(400, result.StatusCode);
+        _chemicalRepositoryMock.Verify(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()), Times.Never);
+    }
+
+    [Fact]
     public async Task UpdateChemicalAsync_ShouldReturnError_WhenHazardsUpdateFails()
     {
         var dto = new ChemicalDtoGetUpdate { ChemicalId = 1, ChemicalName = "Water", Concentration = "100%", Hazards = [1] };
 
-        _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByNameAndConcentrationAsync(It.IsAny<Chemical>()))
-                               .ReturnsAsync(false);
         _chemicalRepositoryMock.Setup(r => r.DoesChemicalExistByIdAsync(It.IsAny<Chemical>()))
                                .ReturnsAsync(true);
         _chemicalRepositoryMock.Setup(r => r.UpdateChemicalAsync(It.IsAny<Chemical>()))

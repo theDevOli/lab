@@ -12,16 +12,23 @@ public class ChemicalUpdatableService
 (
     IChemicalRepository chemicalRepository,
     IChemicalsNormalizationAdderService chemicalNormalizationAdIChemicalsNormalizationAdderService,
+    IChemicalsNormalizationDeleterService chemicalsNormalizationDeleterService,
     ILogger<ChemicalUpdatableService> logger
 )
 : IChemicalUpdatableService
 {
     public async Task<Error> UpdateChemicalAsync(ChemicalDtoGetUpdate chemicalDto)
     {
+        if (chemicalDto.Hazards?.Contains(null) is true)
+        {
+            logger.LogWarning("Null hazard ID received for chemical ID: {ChemicalId}", chemicalDto.ChemicalId);
+            return Error.SetError(ErrorMessage.BadRequestIdNotNull, 400);
+        }
+
         var chemical = chemicalDto.ToChemical();
 
-        var isConflict = await chemicalRepository.DoesChemicalExistByNameAndConcentrationAsync(chemical);
-        if (isConflict)
+        var sameName = await chemicalRepository.GetChemicalByNameAndConcentrationAsync(chemical);
+        if (chemical.ConflictsWith(sameName))
         {
             logger.LogWarning("Conflict: Another chemical already exists with the same name and concentration. ID: {ChemicalId}", chemical.ChemicalId);
             return Error.SetError(ErrorMessage.ConflictPost, 409);
@@ -47,6 +54,9 @@ public class ChemicalUpdatableService
             logger.LogInformation("No hazard data provided for chemical ID: {ChemicalId}. Skipping hazard update.", chemical.ChemicalId);
             return Error.SetSuccess();
         }
+
+        if (hazards is [])
+            return await chemicalsNormalizationDeleterService.DeleteHazardAsync(chemical.ChemicalId);
 
         var addError = await chemicalNormalizationAdIChemicalsNormalizationAdderService.AddHazardAsync(hazards);
         if (addError.IsNotSuccess())

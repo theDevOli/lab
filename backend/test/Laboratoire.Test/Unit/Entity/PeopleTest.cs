@@ -62,5 +62,6 @@ public class PeopleTest
         Assert.Equal([1, null], links!.Select(link => link.HazardId));
         Assert.All(links!, link => Assert.Equal(9, link.ChemicalId));
         Assert.Null(new Chemical().LinkHazards(null));
+        Assert.Single(new Chemical { ChemicalId = 9 }.LinkHazards([2, 2])!);
     }
 }

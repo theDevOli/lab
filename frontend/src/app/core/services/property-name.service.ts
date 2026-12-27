@@ -45,6 +45,12 @@ export class PropertyNameService {
     cashFlow: 'Caixa',
     partner: 'Parceiros',
     chemical: 'Reagentes Químicos',
+    //Chemical
+    chemicalName: 'Nome do Reagente',
+    concentration: 'Concentração',
+    quantity: 'Quantidade em estoque',
+    unit: 'Unidade',
+    expireDate: 'Validade',
     //Change Password
     userPassword: 'Nova Senha',
     confirmPassword: 'Confirme a Senha',

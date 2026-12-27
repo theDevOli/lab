@@ -36,6 +36,11 @@ export class ErrorMessage {
     'O laudo ainda não foi digitado. Por favor, aguarde.'
   );
 
+  public static chemicalExists = new NotificationMessage(
+    'Reagente já cadastrado',
+    'Já existe um reagente com este nome e esta concentração. Edite o registro existente.'
+  );
+
   public static changedPassword = new NotificationMessage(
     'Erro!',
     'A Senha não foi alterada, por favor verifique se a Senha antiga está correta.'

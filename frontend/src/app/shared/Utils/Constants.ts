@@ -12,12 +12,15 @@ export class Constants {
 
   static readonly CASH_FLOW_END_POINT: string = `${this.URL_BASE}/v1/api/CashFlow`;
   static readonly CATALOG_END_POINT: string = `${this.URL_BASE}/v1/api/Catalog`;
+  static readonly CHEMICAL_END_POINT: string = `${this.URL_BASE}/v1/api/Chemical`;
   static readonly CLIENT_END_POINT: string = `${this.URL_BASE}/v1/api/Client`;
   static readonly CROP_END_POINT: string = `${this.URL_BASE}/v1/api/Crop`;
 
   static readonly DISPLAY_PROTOCOL_END_POINT: string = `${this.URL_BASE}/v1/api/Protocol/DisplayProtocol`;
 
   static readonly GENERATE_REPORT_END_POINT: string = `${this.URL_BASE}/v1/api/Report/GenerateReport/`;
+
+  static readonly HAZARD_END_POINT: string = `${this.URL_BASE}/v1/api/Hazard`;
 
   static readonly LOGIN_END_POINT: string = `${this.URL_BASE}/v1/api/Auth/Login`;
 

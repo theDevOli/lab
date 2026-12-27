@@ -64,6 +64,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reagentes',
+        loadComponent: () =>
+          import('./pages/chemical/component/chemical.component').then(
+            (mod) => mod.ChemicalComponent
+          ),
+      },
+      {
         path: 'escritorios',
         loadComponent: () =>
           import('./pages/office/component/office.component').then(

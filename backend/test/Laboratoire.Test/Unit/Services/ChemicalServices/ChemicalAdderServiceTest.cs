@@ -124,14 +124,27 @@ public class ChemicalAdderServiceTest
     }
 
     [Fact]
-    public async Task AddChemicalAsync_ShouldReturnHazardNotFound_WhenNoHazardsProvided()
+    public async Task AddChemicalAsync_ShouldSaveNothing_WhenAHazardIsNull()
+    {
+        var chemicalDto = new ChemicalDtoAdd { ChemicalName = "Water", Concentration = "100%", Hazards = [null] };
+
+        var result = await _service.AddChemicalAsync(chemicalDto);
+
+        Assert.Equal(400, result.StatusCode);
+        _chemicalRepositoryMock.Verify(r => r.AddChemicalAsync(It.IsAny<Chemical>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AddChemicalAsync_ShouldSucceed_WhenChemicalHasNoHazards(bool isNull)
     {
         // Arrange
         var chemicalDto = new ChemicalDtoAdd
         {
             ChemicalName = "Water",
             Concentration = "100%",
-            Hazards = null
+            Hazards = isNull ? null : []
         };
 
         _chemicalRepositoryMock
@@ -146,9 +159,7 @@ public class ChemicalAdderServiceTest
         var result = await _service.AddChemicalAsync(chemicalDto);
 
         // Assert
-        Assert.True(result.IsNotSuccess());
-        Assert.Equal("There are no such hazards on the database.", result.Message);
-        Assert.Equal(404, result.StatusCode);
+        Assert.False(result.IsNotSuccess());
 
         _chemicalsNormalizationAdderServiceMock.Verify(s => s.AddHazardAsync(It.IsAny<IEnumerable<ChemicalsNormalization>>()), Times.Never);
     }
