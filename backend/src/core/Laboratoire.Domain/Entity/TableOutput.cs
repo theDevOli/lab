@@ -1,11 +1,37 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Laboratoire.Domain.ObjectValues;
 using NCalc;
 
 namespace Laboratoire.Domain.Entity;
 
 public class TableOutput
 {
+    // Ensaios que o sistema calcula e os ensaios de que cada um depende.
+    private static readonly Dictionary<string, string[]> Calculated = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Salinidade"] = ["Condutividade Elétrica"],
+        ["Sodicidade"] = ["Condutividade Elétrica", "Sódio", "Dureza Total"],
+        ["V-Índice de Saturação de Bases"] = ["Cálcio + Magnésio", "Potássio", "Hidrogênio + Alumínio"],
+        ["SB- Soma de Bases Trocáveis"] = ["Cálcio + Magnésio", "Potássio"],
+        ["CTC"] = ["Cálcio + Magnésio", "Potássio", "Hidrogênio + Alumínio"],
+        ["RAS"] = ["Sódio", "Dureza Total"],
+        ["Magnésio"] = ["Cálcio + Magnésio", "Cálcio"],
+        ["Silte"] = ["Areia", "Argila"],
+        ["Classificação Textural (Triângulo Americano)"] = ["Argila"],
+        ["Água Disponível (AD)"] = ["Areia", "Argila"],
+        ["Classificação Água Disponível"] = ["Areia", "Argila"],
+        ["Eficiência da DBO"] = ["DBO"],
+    };
+
+    public static IEnumerable<string> CalculatedNames => Calculated.Keys;
+
+    public static bool IsCalculated(string? parameterName)
+    => parameterName is not null && Calculated.ContainsKey(parameterName);
+
+    public static string[] GetSources(string? parameterName)
+    => parameterName is not null && Calculated.TryGetValue(parameterName, out var sources) ? sources : [];
+
     [Required]
     public string? ParameterName { get; set; }
     [Required]
@@ -29,7 +55,7 @@ public class TableOutput
             if (result is not null && !isEfficiency)
                 resultVal = double.Parse(parameter.Equation is null ? result.GetResult().ToString() : GetCalculus(result)!);
 
-            if (result is null || isEfficiency) resultVal = SetCalculus(parameter, results, parameters, out resultStr);
+            if ((result is null && IsCalculated(parameter.ParameterName)) || isEfficiency) resultVal = SetCalculus(parameter, results, parameters, out resultStr);
 
             var tableOutput = new TableOutput()
             {
@@ -188,8 +214,8 @@ public class TableOutput
 
     private static double GetAD(IEnumerable<ReportResult>? results, IEnumerable<Parameter?>? parameters)
     {
-        var areia = (decimal)GetResult("areia", results, parameters)!;
-        var argila = (decimal)GetResult("argila", results, parameters)!;
+        var areia = (decimal)(GetResult("areia", results, parameters) ?? 0);
+        var argila = (decimal)(GetResult("argila", results, parameters) ?? 0);
         var silte = 100 - (areia + argila);
 
         decimal ad = (1 + (0.3591m * (
@@ -301,10 +327,9 @@ public class TableOutput
 
     private static double? GetResult(string parameterName, IEnumerable<ReportResult>? results, IEnumerable<Parameter?>? parameters)
     {
-        Console.WriteLine(parameterName);
         var parameter = parameters?.FirstOrDefault(p => p!.ParameterName!.Equals(parameterName, StringComparison.CurrentCultureIgnoreCase));
         var result = results?.FirstOrDefault(result => result.ParameterId == parameter?.ParameterId);
-        return double.Parse(GetCalculus(result)!);
+        return result is null ? null : double.Parse(GetCalculus(result)!);
     }
     public string GetUnit()
     {
@@ -341,7 +366,8 @@ public class TableOutput
         if (!String.IsNullOrEmpty(ResultStr))
             return ResultStr;
 
-        if (Result is null)
+        // Uma conta sem dados suficientes, como a divisão por zero.
+        if (Result is not double value || !double.IsFinite(value))
             return "ND";
 
         if (Result <= 0)
@@ -350,32 +376,9 @@ public class TableOutput
         return Result?.ToString("F2", new CultureInfo("pt-BR"))!;
     }
 
+    public bool HasLimit()
+    => PermittedLimit.Parse(Vmp) is not null;
+
     public bool IsParameterOutVmp()
-    {
-        if (Vmp is null)
-            return false;
-
-        if (Vmp.Contains('e'))
-        {
-
-            var tempVpm = Vmp.Trim().Split('e');
-            var min = double.Parse(tempVpm[0].Split('>')[1]);
-            var max = double.Parse(tempVpm[1].Split('<')[1]);
-            return Result < min || Result > max;
-        }
-
-        if (Vmp.Contains('>'))
-        {
-            var vmp = double.Parse(Vmp.Trim().Split('>')[1]);
-            return Result < vmp;
-        }
-        // if (ParameterName!.ToLower().Contains("cloro"))
-        //     return Result < 0.2;
-
-        var ok = double.TryParse(Vmp, out var val);
-        if (!ok)
-            return false;
-
-        return Result > val;
-    }
+    => Result is double result && PermittedLimit.Parse(Vmp)?.Allows(result) is false;
 }

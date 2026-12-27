@@ -1,6 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using Laboratoire.Domain.ObjectValues;
 
@@ -108,21 +106,42 @@ public class ReportPDF
         return Regex.Replace(ItrNirf, @"(\d{1})(\d{3})(\d{3})(\d{1})", "$1.$2.$3-$4");
     }
 
-    public string GetLabelName()
+    /// <summary>
+    /// Compares the results with the permitted limits. Null when there is nothing to compare.
+    /// </summary>
+    public string? GetConclusion()
     {
-        if (LabelName?.Contains("Efluente", StringComparison.InvariantCultureIgnoreCase) ?? false)
-            return "efluente";
+        var limited = Outputs?.Where(output => output.HasLimit()).ToArray() ?? [];
+        if (limited.Length == 0 || Results is null || Results.Length == 0)
+            return null;
 
-        var text = new string(LabelName!
-            .Normalize(NormalizationForm.FormD)
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-            .ToArray());
+        var documents = limited
+            .Select(output => output.OfficialDoc)
+            .Where(document => document is not null && document != "-")
+            .Distinct()
+            .ToArray();
+        var standard = documents.Length == 0
+            ? "os limites permitidos"
+            : $"os limites permitidos ({string.Join("; ", documents)})";
 
-        text = Regex.Replace(text, @"\b\w{1,2}\b", "");
-        text = Regex.Replace(text, @"\s+", " ").Trim();
-        text = text.Replace(" ", "_").ToLower();
+        var outOfRange = limited
+            .Where(output => output.IsParameterOutVmp())
+            .Select(output => output.ParameterName)
+            .ToArray();
+        var names = string.Join(", ", outOfRange);
 
-        return text;
+        var conclusion = outOfRange.Length switch
+        {
+            0 => $"Os valores apresentados estão de acordo com {standard}.",
+            1 => $"Os valores apresentados estão de acordo com {standard}, com exceção para o parâmetro ({names}).",
+            _ => $"Os valores apresentados estão de acordo com {standard}, com exceção para os parâmetros ({names}).",
+        };
+        if (outOfRange.Length == Outputs!.Count())
+            conclusion = $"Todos os valores apresentados ({names}) não estão de acordo com {standard}.";
+
+        return Outputs!.Any(output => output.GetResult() == "ND")
+            ? $"{conclusion} Os demais valores não detectados são devido à ausência destes elementos na amostragem ou à baixa concentração dos mesmos, de maneira que não possam ser detectados pela metodologia analítica."
+            : conclusion;
     }
 
     public string ToCei()

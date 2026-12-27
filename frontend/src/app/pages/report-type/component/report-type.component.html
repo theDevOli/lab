@@ -1,0 +1,15 @@
+<app-table
+  [header]="header"
+  [datum]="datum()"
+  [actions]="[]"
+  [title]="title"
+  [newRecord]="newRecord"
+  [modalForm]="[]"
+  [form]="form"
+  [permission]="permission"
+  [onSubmitForm]="noSubmit"
+  [hasOwnModal]="true"
+  (onSetForm)="modal.open($event.data?.details)"
+/>
+
+<app-report-type-modal #modal />

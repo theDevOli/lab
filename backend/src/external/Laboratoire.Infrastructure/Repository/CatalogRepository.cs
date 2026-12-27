@@ -22,7 +22,9 @@ public sealed class CatalogRepository(DataContext dapper): ICatalogRepository
         legends AS {nameof(Catalog.Legends)},
         price AS {nameof(Catalog.Price)}
     FROM 
-        parameters.catalog;
+        parameters.catalog
+    ORDER BY
+        catalog_id;
     """;
     private readonly string _getCatalogByIdSql =
     $"""

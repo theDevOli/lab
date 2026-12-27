@@ -22,7 +22,9 @@ public sealed class ParameterRepository(DataContext dapper) : IParameterReposito
         vmp AS {nameof(Parameter.Vmp)},
         equation AS {nameof(Parameter.Equation)}
     FROM
-        parameters.parameter;
+        parameters.parameter
+    ORDER BY
+        parameter_id;
     """;
     private readonly string _getParameterByIdSql =
     $"""
@@ -57,7 +59,9 @@ public sealed class ParameterRepository(DataContext dapper) : IParameterReposito
         parameters.parameter AS pp 
         ON dp.catalog_id = pp.catalog_id 
     WHERE 
-        dp.report_id = @ReportIdParameter;
+        dp.report_id = @ReportIdParameter
+    ORDER BY
+        pp.parameter_id;
     """;
     private readonly string _getParameterInputByIdSql =
     $"""
@@ -68,7 +72,9 @@ public sealed class ParameterRepository(DataContext dapper) : IParameterReposito
     FROM 
         parameters.parameter
     WHERE 
-        catalog_id = @CatalogIdParameter;
+        catalog_id = @CatalogIdParameter
+    ORDER BY
+        parameter_id;
     """;
     private readonly string _getUniqueParameterSql =
     $"""

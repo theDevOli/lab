@@ -2,9 +2,11 @@ using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
 using Laboratoire.Domain.Entity;
 using Laboratoire.UI.Controllers;
+using Laboratoire.UI.Utils;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Moq;
 using Rotativa.AspNetCore;
 
@@ -14,17 +16,21 @@ public class ReportControllerTest
 {
     private readonly Mock<IReportGetterPDFService> _reportGetterPDFServiceMock = new();
     private readonly ReportController _controller;
+    private readonly Mock<ICompositeViewEngine> _viewEngineMock = new();
     private const string WebRoot = "/site com espaço/wwwroot";
 
     public ReportControllerTest()
     {
+        _viewEngineMock.Setup(engine => engine.GetView(null, It.IsAny<string>(), true))
+            .Returns(ViewEngineResult.NotFound("", []));
         _controller = new ReportController(
             Mock.Of<IReportAdderService>(),
             Mock.Of<IReportGetterByIdService>(),
             Mock.Of<IReportGetterService>(),
             _reportGetterPDFServiceMock.Object,
             Mock.Of<IReportPatchService>(),
-            Mock.Of<IWebHostEnvironment>(e => e.WebRootPath == WebRoot)
+            Mock.Of<IWebHostEnvironment>(e => e.WebRootPath == WebRoot),
+            new ReportLayout(_viewEngineMock.Object)
         )
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
@@ -73,6 +79,24 @@ public class ReportControllerTest
         Assert.Contains($"--header-html \"{Path.Combine(WebRoot, "report", "header.html")}\"", pdf.CustomSwitches);
         Assert.Contains($"--footer-html \"{Path.Combine(WebRoot, "report", "footer.html")}\"", pdf.CustomSwitches);
         Assert.DoesNotContain("http", pdf.CustomSwitches);
+    }
+
+    [Theory]
+    [InlineData("Análise de Solo Agrícola", false, "/Views/Report/Report.cshtml")]
+    [InlineData("Análise de Solo Agrícola", true, "/Views/Report/Report_analise_solo_agricola.cshtml")]
+    [InlineData("../Efluente Bruto", true, "/Views/Report/Report_efluente.cshtml")]
+    [InlineData("../../Análise", true, "/Views/Report/Report_analise.cshtml")]
+    public async Task GenerateReport_ShouldPreferTheLayoutOfTheType(string labelName, bool hasOwn, string expected)
+    {
+        if (hasOwn)
+            _viewEngineMock.Setup(engine => engine.GetView(null, expected, true))
+                .Returns(ViewEngineResult.Found("", Mock.Of<IView>()));
+        _reportGetterPDFServiceMock.Setup(s => s.GetReportPDFAsync(It.IsAny<Guid?>()))
+            .ReturnsAsync(new ReportPDF { LabelName = labelName });
+
+        var pdf = Assert.IsType<ViewAsPdf>(await _controller.GenerateReport(Guid.NewGuid()));
+
+        Assert.Equal(expected, pdf.ViewName);
     }
 
     [Theory]

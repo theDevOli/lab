@@ -1,0 +1,273 @@
+<div
+  class="modal fade"
+  id="reportTypeModal"
+  tabindex="-1"
+  aria-labelledby="reportTypeModalLabel"
+  #reportTypeModal
+>
+  <div
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
+  >
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reportTypeModalLabel">
+          {{ type?.labelName ?? "Novo Tipo de Laudo" }}
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Fechar"
+        ></button>
+      </div>
+
+      <form class="modal-body" [formGroup]="form" (ngSubmit)="onSave()">
+        <section aria-labelledby="typeTitle">
+          <div class="section-header">
+            <h6 id="typeTitle">Laudo</h6>
+          </div>
+          @if(type){
+          <p class="hint warning">
+            As mudanças valem também para os laudos já emitidos deste tipo.
+          </p>
+          }
+          <div class="fields">
+            <div>
+              <label for="labelName" class="form-label">Nome</label>
+              <input
+                type="text"
+                class="form-control"
+                id="labelName"
+                maxlength="100"
+                placeholder="Análise Foliar"
+                formControlName="labelName"
+              />
+            </div>
+            <div>
+              <label for="price" class="form-label">Preço (R$)</label>
+              <input
+                type="number"
+                class="form-control"
+                id="price"
+                min="0"
+                max="999.99"
+                step="any"
+                formControlName="price"
+              />
+              @if(isInvalid(form, 'price')){
+              <p class="field-error">Informe um valor de 0 a 999,99.</p>
+              }
+            </div>
+            <div>
+              <label for="reportType" class="form-label">Tipo de análise</label>
+              <input
+                type="text"
+                class="form-control"
+                id="reportType"
+                maxlength="100"
+                placeholder="Nutrientes"
+                formControlName="reportType"
+              />
+            </div>
+            <div>
+              <label for="sampleType" class="form-label">Amostra</label>
+              <input
+                type="text"
+                class="form-control"
+                id="sampleType"
+                maxlength="100"
+                placeholder="Folha"
+                formControlName="sampleType"
+              />
+            </div>
+          </div>
+          @if(heading){
+          <p class="hint" id="heading">Título no laudo: {{ heading }}</p>
+          } @if(type){
+          <p class="hint" id="layout">
+            @if(type.hasOwnLayout){ Usa o layout próprio {{ type.layoutFile }}. }
+            @else { Usa o layout padrão. O arquivo de um layout próprio seria
+            {{ type.layoutFile }}. }
+          </p>
+          }
+        </section>
+
+        <section aria-labelledby="parametersTitle" formArrayName="parameters">
+          <div class="section-header">
+            <h6 id="parametersTitle">Ensaios</h6>
+          </div>
+          @for(parameter of form.controls.parameters.controls;track
+          parameter;let i = $index){
+          <fieldset class="item" [formGroupName]="i">
+            <legend class="visually-hidden">Ensaio {{ i + 1 }}</legend>
+            <div class="fields">
+              <div>
+                <label [for]="'parameter' + i" class="form-label">Ensaio</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [id]="'parameter' + i"
+                  maxlength="80"
+                  formControlName="parameterName"
+                />
+              </div>
+              <div>
+                <label [for]="'inputQuantity' + i" class="form-label"
+                  >O que é digitado</label
+                >
+                <select
+                  class="form-select"
+                  [id]="'inputQuantity' + i"
+                  formControlName="inputQuantity"
+                >
+                  @for(option of inputOptions;track option.value){
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label [for]="'unit' + i" class="form-label">Unidade</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [id]="'unit' + i"
+                  maxlength="80"
+                  placeholder="mg/L"
+                  formControlName="unit"
+                />
+              </div>
+              <div>
+                <label [for]="'vmp' + i" class="form-label"
+                  >Limite permitido (VMP)</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [id]="'vmp' + i"
+                  maxlength="80"
+                  placeholder="10, > 0.2 ou 5-9"
+                  formControlName="vmp"
+                />
+              </div>
+              <div>
+                <label [for]="'officialDoc' + i" class="form-label"
+                  >Método ou portaria</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [id]="'officialDoc' + i"
+                  maxlength="80"
+                  formControlName="officialDoc"
+                />
+              </div>
+              @if(parameter.controls.inputQuantity.value !== 0){
+              <div>
+                <label [for]="'equation' + i" class="form-label"
+                  >Equação</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [id]="'equation' + i"
+                  maxlength="80"
+                  placeholder="x*1.65"
+                  [attr.aria-describedby]="'equationHint' + i"
+                  formControlName="equation"
+                />
+                <p class="hint" [id]="'equationHint' + i">
+                  {{ getEquationHint(parameter.controls.inputQuantity.value) }}
+                </p>
+              </div>
+              }
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-row"
+              [attr.aria-label]="
+                'Remover ensaio ' +
+                (parameter.controls.parameterName.value || i + 1)
+              "
+              (click)="removeParameter(i)"
+            >
+              Remover
+            </button>
+          </fieldset>
+          }
+          <button
+            type="button"
+            class="btn btn-sm btn-row"
+            id="addParameter"
+            (click)="addParameter()"
+          >
+            Adicionar ensaio
+          </button>
+        </section>
+
+        <section aria-labelledby="legendsTitle" formArrayName="legends">
+          <div class="section-header">
+            <h6 id="legendsTitle">Legenda</h6>
+          </div>
+          @for(legend of form.controls.legends.controls;track legend;let i =
+          $index){
+          <div class="legend-row" [formGroupName]="i">
+            <input
+              type="text"
+              class="form-control"
+              [id]="'legend' + i"
+              maxlength="80"
+              placeholder="mg/L"
+              [attr.aria-label]="'Sigla ' + (i + 1)"
+              formControlName="unit"
+            />
+            <input
+              type="text"
+              class="form-control"
+              maxlength="200"
+              placeholder="Miligrama por litro"
+              [attr.aria-label]="'Significado ' + (i + 1)"
+              formControlName="description"
+            />
+            <button
+              type="button"
+              class="btn btn-sm btn-row"
+              [attr.aria-label]="
+                'Remover legenda ' + (legend.controls.unit.value || i + 1)
+              "
+              (click)="removeLegend(i)"
+            >
+              Remover
+            </button>
+          </div>
+          }
+          <button
+            type="button"
+            class="btn btn-sm btn-row"
+            id="addLegend"
+            (click)="addLegend()"
+          >
+            Adicionar legenda
+          </button>
+        </section>
+      </form>
+
+      <div class="modal-footer">
+        @if(error){
+        <div class="error-messages" role="alert">{{ error }}</div>
+        }
+        <button type="button" class="btn btn-row" data-bs-dismiss="modal">
+          Fechar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="saveReportType"
+          [disabled]="saving"
+          (click)="onSave()"
+        >
+          {{ saving ? "Salvando..." : "Salvar" }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

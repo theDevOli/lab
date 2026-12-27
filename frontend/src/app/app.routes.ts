@@ -71,6 +71,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'tipos-de-laudo',
+        loadComponent: () =>
+          import('./pages/report-type/component/report-type.component').then(
+            (mod) => mod.ReportTypeComponent
+          ),
+      },
+      {
         path: 'escritorios',
         loadComponent: () =>
           import('./pages/office/component/office.component').then(

@@ -34,7 +34,7 @@
           >
         </li>
         } @if(auth().permission?.client !==null
-        ||auth().permission?.property!==null){
+        ||auth().permission?.property!==null || auth().permission?.protocol){
         <li class="nav-item dropdown">
           <a
             class="nav-link dropdown-toggle"
@@ -83,6 +83,23 @@
                   class="fa-solid fa-house-chimney-window"
                 ></i
                 ><span class="d-xl-inline-flex">Propriedades</span></a
+              >
+            </li>
+            }@if(auth().permission?.protocol){
+            <li>
+              <a
+                class="dropdown-item"
+                routerLink="/tipos-de-laudo"
+                routerLinkActive="active"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarSupportedContent"
+                aria-expanded="false"
+                ><i
+                  ngbTooltip="Tipos de laudo"
+                  placement="top"
+                  class="fa-solid fa-file-lines"
+                ></i
+                ><span class="d-xl-inline-flex">Tipos de laudo</span></a
               >
             </li>
             }

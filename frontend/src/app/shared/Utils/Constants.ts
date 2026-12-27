@@ -7,6 +7,7 @@ export class Constants {
   static readonly RENEW_SESSION_INTERVAL: number = 60 * 1000;
   static readonly URL_BASE: string = environment.apiUrl;
 
+  static readonly ANALYSIS_TYPE_END_POINT: string = `${this.URL_BASE}/v1/api/AnalysisType`;
   static readonly AUTHENTICATION_END_POINT: string = `${this.URL_BASE}/v1/api/User/Authentication`;
   static readonly AUTH_END_POINT: string = `${this.URL_BASE}/v1/api/Auth`;
 

@@ -2,6 +2,7 @@ using Laboratoire.Application.Utils;
 using Laboratoire.Domain.Utils;
 using Laboratoire.Infrastructure.DbContext;
 using Laboratoire.Infrastructure.Extensions;
+using Laboratoire.UI.Utils;
 using Laboratoire.Web.Middleware;
 using Serilog;
 using Serilog.Events;
@@ -55,6 +56,7 @@ builder.Services.AddSingleton<Token>();
 builder.Services.AddServices();
 builder.Services.AddRepositories();
 builder.Services.AddUtils();
+builder.Services.AddScoped<ReportLayout>();
 
 builder.Services.AddAuthorization(options =>
 {

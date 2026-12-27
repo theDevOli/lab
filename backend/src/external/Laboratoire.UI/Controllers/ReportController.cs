@@ -9,6 +9,7 @@ using Rotativa.AspNetCore;
 using QRCoder;
 using Laboratoire.Application.Mapper;
 using Laboratoire.Domain.Utils;
+using Laboratoire.UI.Utils;
 
 namespace Laboratoire.UI.Controllers;
 
@@ -21,7 +22,8 @@ public class ReportController
     IReportGetterService reportGetterService,
     IReportGetterPDFService reportGetterPDFService,
     IReportPatchService reportPatchService,
-    IWebHostEnvironment environment
+    IWebHostEnvironment environment,
+    ReportLayout reportLayout
 ) : Controller
 {
     [HttpGet]
@@ -92,7 +94,7 @@ public class ReportController
             string base64Image = Convert.ToBase64String(qrCodeImage);
             pdf.QRCode = "data:image/png;base64," + base64Image;
         }
-        return new ViewAsPdf($"Report_{pdf.GetLabelName()}", pdf)
+        return new ViewAsPdf(reportLayout.For(pdf.LabelName), pdf)
         {
             FileName = $"Relatorio_LabSolo_{pdf?.ProtocolId}.pdf",
             PageSize = Rotativa.AspNetCore.Options.Size.A4,

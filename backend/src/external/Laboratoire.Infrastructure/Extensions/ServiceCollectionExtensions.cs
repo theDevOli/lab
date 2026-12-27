@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Laboratoire.Infrastructure.Repository;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Services;
+using Laboratoire.Application.Services.AnalysisTypeServices;
 using Laboratoire.Application.Services.AuthServices;
 using Laboratoire.Application.Services.CashFlowServices;
 using Laboratoire.Application.Services.CatalogServices;
@@ -50,6 +51,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICashFlowRepository, CashFlowRepository>();
         services.AddScoped<IOfficeRepository, OfficeRepository>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<IAnalysisTypeRepository, AnalysisTypeRepository>();
         services.AddScoped<IParameterRepository, ParameterRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUtilsRepository, UtilsRepository>();
@@ -80,6 +82,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITotalAmountGetterService, TotalAmountGetterService>();
         services.AddScoped<ICashFlowUpdatableService, CashFlowUpdatableService>();
 
+        services.AddScoped<IAnalysisTypeGetterService, AnalysisTypeGetterService>();
+        services.AddScoped<IAnalysisTypeSaverService, AnalysisTypeSaverService>();
         services.AddScoped<ICatalogAdderService, CatalogAdderService>();
         services.AddScoped<ICatalogGetterByIdService, CatalogGetterByIdService>();
         services.AddScoped<ICatalogGetterService, CatalogGetterService>();
