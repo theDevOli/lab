@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Laboratoire.Domain.ObjectValues;
 using NCalc;
 
@@ -348,18 +349,14 @@ public class TableOutput
         return OfficialDoc;
     }
 
+    // A unidade já tem a sua coluna. O limite é cadastrado com ponto e impresso com vírgula.
     public string GetVmp()
     {
-        if (Vmp is null)
+        if (string.IsNullOrWhiteSpace(Vmp))
             return "-";
 
-        if (Vmp.Contains('e'))
-        {
-            var tempVpm = Vmp.Split('e');
-            return $"{tempVpm[0]} {Unit}\ne\n{tempVpm[1]} {Unit}";
-        }
-
-        return $"{Vmp} {Unit}";
+        var text = Regex.Replace(Vmp.Trim(), @"(?<=\d)\.(?=\d)", ",");
+        return Regex.Replace(text, @"(?<=\d)\s*-\s*(?=\d)", " a ");
     }
 
     public string GetResult()

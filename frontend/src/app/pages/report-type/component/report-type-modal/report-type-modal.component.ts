@@ -102,15 +102,7 @@ export class ReportTypeModalComponent implements AfterViewInit, OnDestroy {
     const { reportType, sampleType } = this.form.getRawValue();
     if (!reportType?.trim() || !sampleType?.trim()) return null;
 
-    const withoutPreposition = [
-      'Física',
-      'Físico-Química',
-      'Química',
-      'Microbiologia',
-    ].includes(reportType.trim());
-    return `Análise ${
-      withoutPreposition ? '' : 'de '
-    }${reportType.trim()} em ${sampleType.trim()}`;
+    return `${reportType.trim()} · ${sampleType.trim()}`;
   }
 
   public getEquationHint(inputQuantity: number | null): string {

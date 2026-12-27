@@ -1,0 +1,14 @@
+@model IEnumerable<string?>
+@{
+    var texts = Model.Where(text => text is not null).ToArray();
+}
+@if (texts.Length > 0)
+{
+    <div class="result">
+        <h2>Conclusão</h2>
+        @foreach (var text in texts)
+        {
+            <p>@text</p>
+        }
+    </div>
+}

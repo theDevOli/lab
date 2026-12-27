@@ -75,7 +75,7 @@ describe('ReportTypeModalComponent', () => {
     modal.form.controls.legends
       .at(0)
       .setValue({ unit: '%', description: 'Porcentagem' });
-    expect(modal.heading).toBe('Análise de Adubo em Adubo');
+    expect(modal.heading).toBe('Adubo · Adubo');
     await modal.onSave();
 
     const [method, url, body] = request.calls.first().args;

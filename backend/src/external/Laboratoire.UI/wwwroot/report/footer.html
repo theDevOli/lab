@@ -2,18 +2,33 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../styles.css" />
-    <title>Report</title>
+    <title>Rodapé</title>
 </head>
 <body>
-<footer class="footer">
-    A Custódia das amostras é de 15 dias após emissão do relatório de ensaios.
-    Não se aplica a amostras perecíveis. 
-    Os resultados têm significado restrito e aplicam-se somente às amostras ensaiadas. 
-    Este relatório somente poderá ser reproduzido em sua totalidade. 
-    A LABSOLO se isenta de qualquer responsabilidade pela reprodução parcial do mesmo.  
-</footer>
-    
+<div class="footer">
+    <table>
+        <tr>
+            <td>
+                A custódia das amostras é de 15 dias após a emissão do relatório de ensaios. Não se aplica a amostras perecíveis.
+                Os resultados têm significado restrito e aplicam-se somente às amostras ensaiadas.
+                Este relatório somente poderá ser reproduzido em sua totalidade.
+                A LABSOLO se isenta de qualquer responsabilidade pela reprodução parcial do mesmo.
+            </td>
+            <td class="page"><span id="title"></span><br /><span id="page"></span></td>
+        </tr>
+    </table>
+</div>
+<script>
+    // O wkhtmltopdf informa a página e o título do laudo no endereço deste arquivo.
+    var values = {};
+    var pairs = window.location.search.substring(1).split('&');
+    for (var i = 0; i < pairs.length; i++) {
+        var pair = pairs[i].split('=');
+        values[pair[0]] = decodeURIComponent(pair[1] || '');
+    }
+    document.getElementById('title').textContent = values.doctitle || values.title || '';
+    document.getElementById('page').textContent = 'Página ' + values.page + ' de ' + values.topage;
+</script>
 </body>
 </html>

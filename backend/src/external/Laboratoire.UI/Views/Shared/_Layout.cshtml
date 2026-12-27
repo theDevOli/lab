@@ -1,201 +1,148 @@
-﻿@using System.Globalization
-@using Laboratoire.Application.Utils;
-@model Laboratoire.Domain.Entity.ReportPDF;
+@using System.Globalization
+@model Laboratoire.Domain.Entity.ReportPDF
 @inject IWebHostEnvironment Environment
 @{
     // Lidos do disco pelo wkhtmltopdf, sem passar pela rede.
     string FileUrl(string name) => new Uri(System.IO.Path.Combine(Environment.WebRootPath, name)).AbsoluteUri;
-    var noPreposition= new string[]{"Física","Físico-Química","Química","Microbiologia"}.Contains(Model.ReportType);
-    string subHeader = $"Análise {(noPreposition?"":"de ")}{Model.ReportType} em {Model.SampleType}.";
     var culture = new CultureInfo("pt-BR");
-    var suggestions = Model?.Suggestions?.ToArray();
-    string signatureData = $"Itabaiana-SE, {Model?.ReportDate!.Value.ToString("dd 'de' MMMM 'de' yyyy", culture)}.";
-    var emptyData = string.Concat(Enumerable.Repeat("*", 6));
+    string Day(DateTime? date) => date?.ToString("dd/MM/yyyy", culture) ?? "-";
+    string Amount(double? value) => value?.ToString("F2", culture) ?? "-";
+    var signatureDate = $"Itabaiana-SE, {Model.ReportDate?.ToString("dd 'de' MMMM 'de' yyyy", culture)}.";
+    var suggestions = Model.HasFertilizerReport() ? Model.Suggestions!.ToArray() : [];
+    var rectifications = Model.Rectifications
+        .Select(item => $"{Day(item.Date)}: {string.Join("; ", item.Changes.Select(change => change.ToPublicText()))}.")
+        .Distinct();
 }
-
 <!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
     <link rel="stylesheet" href="@FileUrl("styles.css")" />
-    <title>Relatório nº @Model?.ProtocolId</title>
+    @* O rodapé de cada página repete este título. *@
+    <title>Relatório nº @Model.ProtocolId</title>
 </head>
 <body>
-    <div class="container">
-        <div class="identification">
-            Relatório de ensaios LABSOLO nº<span>@Model?.ProtocolId</span> para <span>@subHeader</span>
-        </div>
-        @RenderBody()
-        <p class="observation">
-            <span class="underline">Observações:</span> 
-            @if(Model?.IsCollectedByClient ==true)
-            {
-                <span>Coleta efetuada pelo cliente. A descrição do material para ensaio é de inteira responsabilidade do cliente.</span>
-            }
-            @if(Model?.IsCollectedByClient ==false)
-            {
-                <span>Coleta efetuada pelo Laboratorio no dia @Model.EntryDate.</span>
-            }
-        </p>
-        @if (Model?.Rectifications.Length > 0)
+<div class="container">
+    <div class="identification">
+        <h1>Relatório de ensaios nº @Model.ProtocolId</h1>
+        <p>@Model.ReportType · @Model.SampleType</p>
+    </div>
+    @RenderBody()
+    <div class="closing">
+        @if (Model.IsCollectedByClient is not null)
+        {
+            <div class="observation">
+                <h2>Observações</h2>
+                @if (Model.IsCollectedByClient.Value)
+                {
+                    <p>Coleta efetuada pelo cliente. A descrição do material para ensaio é de inteira responsabilidade do cliente.</p>
+                }
+                else
+                {
+                    <p>Coleta efetuada pelo laboratório no dia @Day(Model.EntryDate).</p>
+                }
+            </div>
+        }
+        @if (Model.Rectifications.Length > 0)
         {
             <div class="observation rectification">
-                <span class="underline">Retificação:</span>
-                <p>Este laudo substitui as versões emitidas antes de @Model.Rectifications[^1].Date.ToString("dd/MM/yyyy", culture).</p>
+                <h2>Retificação</h2>
+                <p>Este laudo substitui as versões emitidas antes de @Day(Model.Rectifications[^1].Date).</p>
                 <ul>
-                    @foreach (var rectification in Model.Rectifications)
+                    @foreach (var rectification in rectifications)
                     {
-                        <li>@rectification.Date.ToString("dd/MM/yyyy", culture): @string.Join("; ", rectification.Changes.Select(change => change.ToPublicText())).</li>
+                        <li>@rectification</li>
                     }
                 </ul>
             </div>
         }
+        @if (Model.QRCode is not null && Model.ReportDate is not null)
+        {
+            <table class="signing">
+                <tr>
+                    <td>
+                        <img class="qr-code" src="@Model.QRCode" alt="QR Code de validação" />
+                        <p>Valide o laudo pelo QR Code.</p>
+                    </td>
+                    <td>
+                        <p>@signatureDate</p>
+                        <img class="signature" src="@FileUrl("signature.jpg")" alt="Assinatura" />
+                    </td>
+                </tr>
+            </table>
+        }
+    </div>
+    @foreach (var suggestion in suggestions)
+    {
+        <div class="page-break"></div>
+        <div class="identification">
+            <h1>Relatório de uso de insumos</h1>
+            <p>Relatório de ensaios nº @Model.ProtocolId</p>
         </div>
-        <div class="flex-justify">
-            @if (Model?.QRCode is not null && Model?.ReportDate is not null)
-            {
-                 <div>
-                    <p>Valide o laudo pelo QR Code.</p>
-                    <img class="qr-code" src="@Model.QRCode" alt="QR Code de validade." />
-                </div> 
-                
-                <div>
-                    <p>@signatureData</p>
-                    <img class="signature" src="@FileUrl("signature.jpg")"/>
-                </div>
-            }
+        @await Html.PartialAsync("_ReportClient", Model, new ViewDataDictionary(ViewData) { ["Crop"] = suggestion.CropName })
+        <h2>Calagem</h2>
+        <table class="inputs">
+            <thead>
+            <tr>
+                <th>Uso de calagem</th>
+                <th>Insumo</th>
+                <th class="number">PRNT (%)</th>
+                <th class="number">ton/ha</th>
+                <th class="number">kg/tarefa</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>@(suggestion.CalagemTon is not null ? "Recomendado" : "Não recomendado")</td>
+                <td>Calcário dolomítico</td>
+                <td class="number">&#8805; 80</td>
+                <td class="number">@Amount(suggestion.CalagemTon)</td>
+                <td class="number">@Amount(suggestion.CalagemKg)</td>
+            </tr>
+            </tbody>
+        </table>
+        <h2>Necessidade de nutrientes (kg/ha)</h2>
+        <table class="inputs">
+            <thead>
+            <tr>
+                <th class="number">N (ureia)</th>
+                <th class="number">P (MAP)</th>
+                <th class="number">K (cloreto de potássio)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td class="number">@Amount(suggestion.NitrogenNecessity)</td>
+                <td class="number">@Amount(suggestion.PhosphorusNecessity)</td>
+                <td class="number">@Amount(suggestion.PotassiumNecessity)</td>
+            </tr>
+            </tbody>
+        </table>
+        @foreach (var (stage, npk) in new[] { ("plantio", suggestion.Base), ("cobertura", suggestion.Cover) })
+        {
+            <h2>Adubação de @stage</h2>
+            <table class="inputs">
+                <thead>
+                <tr>
+                    <th class="number">Fórmula NPK</th>
+                    <th class="number">Correção (kg/ha)</th>
+                    <th class="number">Correção (kg/tarefa)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="number">@(npk.Formulation ?? "-")</td>
+                    <td class="number">@Amount(npk.QuantityInHa)</td>
+                    <td class="number">@Amount(npk.QuantityInTarefa)</td>
+                </tr>
+                </tbody>
+            </table>
+        }
+        <div class="content-center">
+            <p>@signatureDate</p>
+            <img class="signature" src="@FileUrl("signature-1.png")" alt="Assinatura" />
         </div>
-        @if (suggestions is not null && Model!.HasFertilizerReport())
-            {
-            <div class="suggestion">
-            <div class="page-break"></div>
-            <h2 class="center">Relatório de Uso de Insumos</h2>
-            @for (var i = 0; i < suggestions.Length; i++)
-            {
-                var suggestion = suggestions[i];
-                <table class="suggestion">
-                    <thead>
-                    <tr>
-                        <th>Cliente</th>
-                        <td>@Model?.ClientName</td>
-                        <th colspan="2">CNPJ/CPF</th>
-                        <td>@Model?.ToTaxId()</td>
-                    </tr>
-                    <tr>
-                        <th>Endereço</th>
-                        <td>
-                            <span>@Model?.Location</span>
-                        </td>
-                        <th colspan="2">Contatos(s)</th>
-                        <td>@Model?.ToPhone()</td>
-                    </tr>
-                    @if (Model?.Ccir is not null || Model?.ItrNirf is not null)
-                    {
-                        <tr>
-                            <th>CCIR</th>
-                            <td>
-                                @(Model.ToCcir())
-                            </td>
-                            <th colspan="2">ITR / NIRF</th>
-                            <td>@(Model.ToItrNirf())</td>
-                        </tr>
-                    }
-                    <tr>
-                        <th>Area</th>
-                        <td>@(Model?.Area ?? emptyData)</td>
-                        <th colspan="2">Matrícula</th>
-                        <td>
-                            @(Model?.Registration ?? emptyData)
-                        </td>
-                    </tr>
-                    <tr>
-                        <th>Cultura</th>
-                        <td>@suggestion.CropName</td>
-                        <th colspan="2">Data de Ensaio</th>
-                        <td>@(Model!.EntryDate.HasValue ? Model.EntryDate.Value.ToString("dd/MM/yyyy", culture) : emptyData)</td>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr>
-                        <th colspan="6">CALAGEM</th>
-                    </tr>
-                    <tr>
-                        <td>Uso de Calagem</td>
-                        <td>Insumo</td>
-                        <td>PRNT(%)</td>
-                        <td>ton/ha</td>
-                        <td>kg/tarefa</td>
-                    </tr>
-                    <tr>
-                        <td>@(suggestion.CalagemTon is not null ? "Recomendado" : "Não Recomendado")</td>
-                        <td>Calcário Dolomitico</td>
-                        <td>&#8805; 80</td>
-                        <td>@(suggestion.CalagemTon is not null ? suggestion.CalagemTon?.ToString("F2", culture) : emptyData)</td>
-                        <td>@(suggestion.CalagemKg is not null ? suggestion.CalagemKg?.ToString("F2", culture) : emptyData)</td>
-                    </tr>
-                    <tr>
-                        <th colspan="6">NECESSIDADE DE NUTRIENTES</th>
-                    </tr>
-                    <tr>
-                        <td colspan="2">N (Ureia)</td>
-                        <td colspan="2">P (MAP)</td>
-                        <td colspan="2">K (Cloreto de Potássio)</td>
-                    </tr>
-                    <tr>
-                        <td colspan="6">
-                            -----------------------------------------------------------------------kg/ha----------------------------------------------------------------------
-                        </td>
-                    </tr>
-                    <tr>
-                        <td colspan="2">@(suggestion.NitrogenNecessity is not null ? suggestion.NitrogenNecessity?.ToString("F2", culture) : emptyData)</td>
-                        <td colspan="2">@(suggestion.PhosphorusNecessity is not null ? suggestion.PhosphorusNecessity?.ToString("F2", culture) : emptyData)</td>
-                        <td colspan="2">@(suggestion.PotassiumNecessity is not null ? suggestion.PotassiumNecessity?.ToString("F2", culture) : emptyData)</td>
-                    </tr>
-                    <tr>
-                        <th colspan="6">ADUBAÇÃO DE PLANTIO</th>
-                    </tr>
-                    <tr>
-                        <td colspan="2">Fórmula NPK</td>
-                        <td colspan="2">Correção (kg/ha)</td>
-                        <td colspan="2">Correção (kg/tarefa)</td>
-                    </tr>
-                    @* <tr>
-                                    <td colspan="6">---------------------------------------------------------------------kg/ha--------------------------------------------------------------------</td>
-                                </tr> *@
-                    <tr>
-                        <td colspan="2">@suggestion.Base.Formulation</td>
-                        <td colspan="2">@(suggestion.Base.QuantityInHa is not null ? suggestion.Base.QuantityInHa?.ToString("F2", culture) : emptyData)</td>
-                        <td colspan="2">@(suggestion.Base.QuantityInTarefa is not null ? suggestion.Base.QuantityInTarefa?.ToString("F2", culture) : emptyData)</td>
-                    </tr>
-                    <tr>
-                        <th colspan="6">ADUBAÇÃO DE COBERTURA</th>
-                    </tr>
-                    <tr>
-                        <td colspan="2">Fórmula NPK</td>
-                        <td colspan="2">Correção (kg/ha)</td>
-                        <td colspan="2">Correção (kg/tarefa)</td>
-                    </tr>
-                    @* <tr>
-                                    <td colspan="6">---------------------------------------------------------------------kg/ha--------------------------------------------------------------------</td>
-                                </tr> *@
-                    <tr>
-                        <td colspan="2">@(suggestion.Cover.Formulation is not null ? suggestion.Cover.Formulation : emptyData)</td>
-                        <td colspan="2">@(suggestion.Cover.QuantityInHa is not null ? suggestion.Cover.QuantityInHa?.ToString("F2", culture) : emptyData)</td>
-                        <td colspan="2">@(suggestion.Cover.QuantityInTarefa is not null ? suggestion.Cover.QuantityInTarefa?.ToString("F2", culture) : emptyData)</td>
-                    </tr>
-                    </tbody>
-                </table>
-                <div class="content-center">
-                    <p>@signatureData</p>
-                    <img alt="Assinatura Digital" class="signature" src="@FileUrl("signature-1.png")"/>
-                </div>
-                if (i < suggestions.Length - 1)
-                {
-                    <div class="page-break"></div>
-                }
-            }
-        </div>
-            }
-    </body>
-</html> 
+    }
+</div>
+</body>
+</html>

@@ -76,6 +76,40 @@ public class AnalysisTypeTest
     private static ReportPDF Report(params TableOutput[] outputs)
     => new() { Outputs = outputs, Results = [new ReportResult()] };
 
+    [Theory]
+    [InlineData("0.2", "0,2")]
+    [InlineData("> 0.2", "> 0,2")]
+    [InlineData("5-9", "5 a 9")]
+    [InlineData(null, "-")]
+    public void GetVmp_ShouldPrintTheLimitInPortuguese(string? vmp, string expected)
+    => Assert.Equal(expected, new TableOutput { Vmp = vmp, Unit = "mg/L" }.GetVmp());
+
+    [Theory]
+    [InlineData("C1", "S4", "baixa probabilidade de causar problemas de salinização", "não é indicada para irrigação")]
+    [InlineData("C4", "S1", "não é recomendada para uso em condições normais", "baixo risco")]
+    public void GetIrrigationConclusion_ShouldReadCAsSalinityAndSAsSodium(string salinity, string sodium, string first, string second)
+    {
+        var text = new ReportPDF
+        {
+            Outputs = [new() { ParameterName = "Salinidade", ResultStr = salinity }, new() { ParameterName = "Sodicidade", ResultStr = sodium }]
+        }.GetIrrigationConclusion()!;
+
+        Assert.InRange(text.IndexOf(first), 0, text.IndexOf(second));
+        Assert.Contains(". ", text);
+        Assert.Null(new ReportPDF { Outputs = [] }.GetIrrigationConclusion());
+    }
+
+    [Theory]
+    [InlineData(9.9, true)]
+    [InlineData(10.0, false)]
+    [InlineData(null, false)]
+    public void GetDeionizedNote_ShouldNeedALowConductivity(double? conductivity, bool isExpected)
+    {
+        var report = new ReportPDF { Outputs = [new() { ParameterName = "Condutividade Elétrica", Result = conductivity }] };
+
+        Assert.Equal(isExpected, report.GetDeionizedNote() is not null);
+    }
+
     [Fact]
     public void GetConclusion_ShouldNameWhatIsOutOfTheLimit()
     {

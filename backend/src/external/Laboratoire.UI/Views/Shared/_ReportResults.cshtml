@@ -1,0 +1,45 @@
+@model Laboratoire.Domain.Entity.ReportPDF
+@* Tabela de resultados. As colunas de limite e de norma só aparecem quando o laudo as usa. *@
+@{
+    var outputs = Model.Outputs?.ToArray() ?? [];
+    var hasLimit = outputs.Any(output => output.Vmp is not null);
+    var hasDocument = outputs.Any(output => output.GetOfficialDoc() != "-");
+    var isWater = $"{Model.ReportType} {Model.SampleType}".ToLower() is var material
+        && (material.Contains("água") || material.Contains("efluente"));
+}
+<table class="results">
+    <thead>
+    <tr>
+        <th>Ensaio</th>
+        <th class="number">Resultado</th>
+        <th>Unidade</th>
+        @if (hasLimit)
+        {
+            <th class="number">VMP</th>
+        }
+        @if (hasDocument)
+        {
+            <th>@(isWater ? "Portaria" : "Método")</th>
+        }
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var output in outputs)
+    {
+        var isOut = output.IsParameterOutVmp();
+        <tr class="@(isOut ? "out" : null)">
+            <td>@output.ParameterName</td>
+            <td class="number">@if (isOut) {<span class="flag">fora do limite</span>}@output.GetResult()</td>
+            <td>@Html.Raw(output.GetUnit())</td>
+            @if (hasLimit)
+            {
+                <td class="number">@output.GetVmp()</td>
+            }
+            @if (hasDocument)
+            {
+                <td class="document">@output.GetOfficialDoc()</td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>

@@ -8,7 +8,7 @@ namespace Laboratoire.Domain.Entity;
 
 public class ReportPDF
 {
-    readonly string _emptyData = string.Concat(Enumerable.Repeat("*", 6));
+    const string _emptyData = "Não informado";
     [Required]
     public string? ProtocolId { get; set; }
     [Required]
@@ -270,6 +270,39 @@ public class ReportPDF
         return Outputs!.Any(output => output.GetResult() == "ND")
             ? $"{conclusion} Os demais valores não detectados são devido à ausência destes elementos na amostragem ou à baixa concentração dos mesmos, de maneira que não possam ser detectados pela metodologia analítica."
             : conclusion;
+    }
+
+    private TableOutput? FindOutput(string name)
+    => Outputs?.FirstOrDefault(output => string.Equals(output.ParameterName, name, StringComparison.OrdinalIgnoreCase));
+
+    public string? GetDeionizedNote()
+    => FindOutput("Condutividade Elétrica")?.Result is > 0 and < 10
+        ? "Como o valor da condutividade elétrica é menor que 10 µS/cm, afirma-se que a água é deionizada."
+        : null;
+
+    /// <summary>
+    /// Explains the irrigation classes: C1 to C4 for salinity and S1 to S4 for sodium. Null when there is no class.
+    /// </summary>
+    public string? GetIrrigationConclusion()
+    {
+        var salinity = FindOutput("Salinidade")?.ResultStr switch
+        {
+            "C1" => "A amostra analisada pode ser utilizada para irrigação na maioria das culturas e em diversos tipos de solo, apresentando baixa probabilidade de causar problemas de salinização.",
+            "C2" => "A amostra é adequada para irrigação desde que haja um grau moderado de lixiviação do solo. Cultivos com resistência moderada ao sal podem ser irrigados sem a necessidade de práticas especiais de controle da salinidade na maioria dos casos.",
+            "C3" => "A amostra não deve ser usada em solos com drenagem insuficiente. Mesmo em solos bem drenados, são necessárias práticas específicas de manejo da salinidade. É indicada apenas para plantas com alta tolerância ao sal.",
+            "C4" => "A amostra não é recomendada para uso em condições normais de irrigação. Seu uso é restrito a situações excepcionais, como solos altamente permeáveis e cultivos que apresentam grande resistência aos sais.",
+            _ => null,
+        };
+        var sodium = FindOutput("Sodicidade")?.ResultStr switch
+        {
+            "S1" => "Esta água é adequada para irrigação em quase todos os tipos de solo, apresentando baixo risco de provocar problemas de salinização ou sodificação.",
+            "S2" => "Recomenda-se o uso dessa água apenas em solos de textura arenosa ou orgânica, que possuem boa drenagem. Nos solos de textura mais fina (como os argilosos), o sódio pode ser prejudicial, podendo causar danos à estrutura do solo.",
+            "S3" => "O uso desta água pode aumentar os níveis de sódio trocável na maioria dos solos, o que pode ser tóxico para as plantas. Para mitigar esse risco, são necessárias práticas especiais de manejo, como drenagem eficaz, facilidade de lavagem do solo e aplicação de matéria orgânica.",
+            "S4" => "Essa água não é indicada para irrigação, a menos que a salinidade seja baixa ou moderada, ou que sejam utilizados tratamentos corretivos, como a aplicação de gesso, para tornar o uso dessa água viável.",
+            _ => null,
+        };
+
+        return salinity is null && sodium is null ? null : $"{salinity} {sodium}".Trim();
     }
 
     public string ToCei()

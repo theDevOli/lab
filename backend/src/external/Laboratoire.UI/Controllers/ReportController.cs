@@ -5,7 +5,6 @@ using Laboratoire.Application.Utils;
 using Laboratoire.Application.DTO;
 using Laboratoire.Application.ServicesContracts;
 using Microsoft.AspNetCore.Authorization;
-using Rotativa.AspNetCore;
 using QRCoder;
 using Laboratoire.Application.Mapper;
 using Laboratoire.Domain.Utils;
@@ -125,31 +124,6 @@ public class ReportController
             string base64Image = Convert.ToBase64String(qrCodeImage);
             pdf.QRCode = "data:image/png;base64," + base64Image;
         }
-        return new ViewAsPdf(reportLayout.For(pdf.LabelName), pdf)
-        {
-            FileName = $"Relatorio_LabSolo_{pdf?.ProtocolId}.pdf",
-            PageSize = Rotativa.AspNetCore.Options.Size.A4,
-            PageMargins = new Rotativa.AspNetCore.Options.Margins()
-            {
-                Top = 40,
-                Bottom = 30,
-                Left = 5,
-                Right = 5
-            },
-            CustomSwitches = GetPdfSwitches(),
-        };
-    }
-
-    // O laudo não usa JavaScript, então a espera padrão do wkhtmltopdf por
-    // página, cabeçalho e rodapé é dispensada. Ele só lê arquivos de wwwroot.
-    private string GetPdfSwitches()
-    {
-        var root = environment.WebRootPath;
-        var header = Path.Combine(root, "report", "header.html");
-        var footer = Path.Combine(root, "report", "footer.html");
-
-        return $"--allow \"{root}\" --javascript-delay 0"
-            + $" --header-html \"{header}\" --header-spacing 2"
-            + $" --footer-html \"{footer}\" --footer-spacing 4";
+        return PdfPage.Create(reportLayout.For(pdf.LabelName), pdf, $"Relatorio_LabSolo_{pdf.ProtocolId}.pdf", environment);
     }
 }

@@ -1,0 +1,38 @@
+@model Laboratoire.Domain.Entity.ReportPDF
+@{
+    var material = $"{Model.ReportType} {Model.SampleType}".ToLower();
+    var isSoil = material.Contains("solo");
+    var isWater = material.Contains("água") || material.Contains("efluente");
+    var documents = (Model.Outputs ?? [])
+        .Select(output => output.GetOfficialDoc())
+        .Where(document => document != "-")
+        .Distinct()
+        .ToArray();
+}
+@if (isSoil || isWater || documents.Length > 0)
+{
+    <div class="references">
+        <h2>Bibliografia de consulta</h2>
+        <ol>
+            @if (isSoil)
+            {
+                <li>EMBRAPA, S. Manual de métodos de análise de solo 3<sup>a</sup> edn. Centro Nacional de Pesquisa de Solos, 2017.</li>
+                <li>MAPA-IN Nº. 02, de 09/10/2008.</li>
+                <li>Recomendações para o uso de corretivos e fertilizantes no Estado de Sergipe. Embrapa Tabuleiros Costeiros, Aracaju/SE, 2007.</li>
+                <li>MALAVOLTA, E. Manual de Química Agrícola: Adubos e Adubação. Ed. Agronômica Ceres, 1981, São Paulo, Brasil.</li>
+            }
+            else
+            {
+                @if (isWater)
+                {
+                    <li>CHAMBERS, Phoenix. Standard methods for the examination of water and wastewater. Scientific e-Resources, 2019.</li>
+                    <li>MDE ÁGUA, Manual Prático de Análise. Fundação Nacional de Saúde. Ministério da Saúde, 2006.</li>
+                }
+                @foreach (var document in documents)
+                {
+                    <li>@document.</li>
+                }
+            }
+        </ol>
+    </div>
+}

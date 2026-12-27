@@ -1,0 +1,49 @@
+@using System.Globalization
+@model Laboratoire.Domain.Entity.ReportPDF
+@* Identificação do cliente e da amostra. Com ViewData["Crop"], identifica a cultura do relatório de insumos. *@
+@{
+    var crop = ViewData["Crop"] as string;
+    var culture = new CultureInfo("pt-BR");
+    var isSoil = Model.SampleType?.Contains("solo", StringComparison.OrdinalIgnoreCase) is true;
+    var crops = Model.Suggestions?.Select(suggestion => suggestion.CropName).ToArray() ?? [];
+    const string empty = "Não informado";
+
+    var fields = new List<(string Label, string? Value)>
+    {
+        ("Cliente", Model.ClientName),
+        ("CPF/CNPJ", Model.ToTaxId()),
+        ("Endereço", Model.Location),
+        ("Contato", Model.ToPhone()),
+    };
+    if (Model.Cei is not null)
+    {
+        fields.Add(("CEI", Model.ToCei()));
+    }
+    if (isSoil)
+    {
+        fields.Add(("Área", Model.Area));
+        fields.Add(("Matrícula", Model.Registration));
+        fields.Add(("CCIR", Model.ToCcir()));
+        fields.Add(("ITR / NIRF", Model.ToItrNirf()));
+    }
+    fields.Add(crop is null ? ("Laudo", Model.LabelName) : ("Cultura", crop));
+    fields.Add(("Data de entrada", Model.EntryDate?.ToString("dd/MM/yyyy", culture)));
+    if (crop is null && crops.Length > 0)
+    {
+        fields.Add(("Culturas", string.Join(", ", crops)));
+    }
+}
+<table class="client">
+    <tbody>
+    @foreach (var pair in fields.Chunk(2))
+    {
+        <tr>
+            @foreach (var (label, value) in pair)
+            {
+                <td class="label">@label</td>
+                <td colspan="@(pair.Length == 1 ? 3 : 1)">@(string.IsNullOrWhiteSpace(value) ? empty : value)</td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
