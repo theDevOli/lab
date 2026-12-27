@@ -4,6 +4,9 @@ namespace Laboratoire.Domain.Entity;
 
 public class Role
 {
+    public const int PartnerRoleId = 4;
+    public const int ClientRoleId = 5;
+
     [Required]
     public int? RoleId { get; set; }
     [Required]

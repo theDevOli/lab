@@ -40,12 +40,8 @@ public class ChemicalAdderService
             return Error.SetError(ErrorMessage.DbError, 500);
         }
 
-        var hazards = chemicalDto.Hazards?.Select(hazard => new ChemicalsNormalization()
-        {
-            ChemicalId = chemicalId,
-            HazardId = hazard
-        });
-
+        chemical.ChemicalId = chemicalId;
+        var hazards = chemical.LinkHazards(chemicalDto.Hazards);
         if (hazards is null)
         {
             logger.LogWarning("No valid hazards provided for chemical ID: {ChemicalId}", chemicalId);

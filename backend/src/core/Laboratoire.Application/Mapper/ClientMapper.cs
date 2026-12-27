@@ -17,15 +17,17 @@ public static class ClientMapper
 
         };
     }
-    // FIXME:Edit while working on it
     public static UserDtoAdd ToUser(this ClientDtoAdd dto)
-    => new()
     {
-        RoleId = 5,
-        Username = dto.ClientTaxId?.Trim(),
-        IsActive = true,
-        Client = dto.ToClient(),
-        Partner = default,
-    };
+        var client = dto.ToClient();
+        var user = client.CreateUser();
 
+        return new()
+        {
+            RoleId = user.RoleId,
+            Username = user.Username,
+            IsActive = user.IsActive,
+            Client = client,
+        };
+    }
 }

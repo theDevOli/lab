@@ -31,10 +31,4 @@ public sealed class ProtocolDtoUpdate
     [Required]
     public bool? IsCollectedByClient { get; set; }
     public ReportResult[]? Results { get; set; }
-
-    public string DisplayMoney()
-    => $"R$ {TotalPaid?.ToString("F2")}";
-
-    public bool ToAddCashFlow()
-    => CashFlowId is null && TotalPaid is not null;
 }

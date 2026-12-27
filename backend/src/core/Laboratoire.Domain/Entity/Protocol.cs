@@ -5,6 +5,10 @@ namespace Laboratoire.Domain.Entity;
 
 public class Protocol
 {
+    public const int SpotPropertyId = 1;
+    private const int SpotCatalogId = 2;
+    private const int DaysToReport = 3;
+
     [Required]
     public string? ProtocolId { get; set; }
     public int? CashFlowId { get; set; }
@@ -49,4 +53,28 @@ public class Protocol
 
     public override int GetHashCode()
     => HashCode.Combine(this.ClientId, this.PropertyId);
+
+    public CashFlow CreateCashFlow(int? transactionId, decimal? totalPaid, DateTime? paymentDate)
+    => CashFlow.ForProtocol(this, transactionId, totalPaid, paymentDate);
+
+    public CropsNormalization[]? LinkCrops(IEnumerable<int?>? cropIds)
+    => cropIds?.Select(cropId => new CropsNormalization()
+    {
+        ProtocolId = ProtocolId,
+        CropId = cropId
+    }).ToArray();
+
+    /// <summary>
+    /// Creates a protocol that only reserves a number, to be filled in later.
+    /// </summary>
+    public static Protocol CreateSpot(Guid? clientId, int propertyId, DateTime entryDate)
+    => new()
+    {
+        ClientId = clientId,
+        PropertyId = propertyId,
+        CatalogId = SpotCatalogId,
+        EntryDate = entryDate,
+        ReportDate = entryDate.AddDays(DaysToReport),
+        IsCollectedByClient = true
+    };
 }

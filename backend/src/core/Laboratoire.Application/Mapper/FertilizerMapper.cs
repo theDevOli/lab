@@ -10,14 +10,9 @@ public static class FertilizerMapper
     {
         FertilizerId = dto.FertilizerId,
         Proportion = dto.Proportion,
-        Formulation = $"{dto.Nitrogen}-{dto.Phosphorus}-{dto.Potassium}"
+        Formulation = dto.GetFormulation()
     };
-    public static IEnumerable<FertilizerDtoGet> ToDto(this IEnumerable<Fertilizer> dto)
-    => dto.Select(d => new FertilizerDtoGet()
-    {
-        FertilizerId = d.FertilizerId,
-        Proportion = d.Proportion,
-        Formulation = $"{d.Nitrogen}-{d.Phosphorus}-{d.Potassium}"
-    });
 
+    public static IEnumerable<FertilizerDtoGet> ToDto(this IEnumerable<Fertilizer> dto)
+    => dto.Select(ToDto);
 }

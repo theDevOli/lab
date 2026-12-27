@@ -65,22 +65,22 @@ public class ProtocolUpdatableService
         }
         logger.LogInformation("Protocol with ID {ProtocolId} updated successfully.", protocol.ProtocolId);
 
-        var cashFlow = protocolDto.ToCashFlow();
-        if (protocolDb.ToAddCashFlow() && cashFlow.TotalPaid is not null)
+        var cashFlow = protocol.CreateCashFlow(protocolDto.TransactionId, protocolDto.TotalPaid, protocolDto.PaymentDate);
+        if (protocolDb.ToAddCashFlow() && cashFlow.HasPayment())
         {
             logger.LogInformation("CashFlow needs to be added. Scheduling cash flow creation.");
             tasks.Add(cashFlowAdderService.AddCashFlowAsync(cashFlow, protocol));
         }
 
         if (!protocolDb.ToAddCashFlow()
-        && cashFlow.TotalPaid is not null
+        && cashFlow.HasPayment()
         && cashFlow.CashFlowId is not null)
         {
             logger.LogInformation("Existing CashFlow found. Scheduling cash flow update.");
             tasks.Add(cashFlowUpdatableService.UpdateCashFlowAsync(cashFlow));
         }
 
-        var cropsNormalization = protocolDto.ToCropsNormalization();
+        var cropsNormalization = protocol.LinkCrops(protocolDto.Crops);
         logger.LogInformation("Scheduling crops normalization addition.");
         tasks.Add(cropsNormalizationAdderService.AddCropsAsync(cropsNormalization, protocol.ProtocolId!));
 

@@ -1,3 +1,4 @@
+using Laboratoire.Domain.Entity;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Application.Utils;
 using Laboratoire.Domain.RepositoryContracts;
@@ -16,7 +17,7 @@ public class ProtocolSpotSaverService
     {
         logger.LogInformation("Starting protocol spot reservation with quantity: {Quantity}", quantity);
 
-        var client = await clientGetterByTaxIdService.GetClientByTaxIdAsync("00000000000");
+        var client = await clientGetterByTaxIdService.GetClientByTaxIdAsync(Client.SpotTaxId);
         if (client is null)
         {
             logger.LogWarning("Client with tax ID '00000000000' not found.");
@@ -24,7 +25,7 @@ public class ProtocolSpotSaverService
         }
 
         Guid? clientId = client?.ClientId;
-        int propertyId = 1;
+        int propertyId = Protocol.SpotPropertyId;
         logger.LogInformation("Attempting to save protocol spot for client ID: {ClientId} and property ID: {PropertyId}", clientId, propertyId);
 
         var ok = await protocolRepository.SaveProtocolSpotAsync(quantity, clientId, propertyId);

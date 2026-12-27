@@ -58,10 +58,10 @@ public class CashFlowController
             cashFlow = cashFlow.Where(p => p.TransactionId == transactionFilter);
 
         if (cashFlowFilter == "in")
-            cashFlow = cashFlow.Where(p => p.TotalPaid > 0);
+            cashFlow = cashFlow.Where(p => p.IsIncome());
 
         if (cashFlowFilter == "out")
-            cashFlow = cashFlow.Where(p => p.TotalPaid < 0);
+            cashFlow = cashFlow.Where(p => p.IsExpense());
 
         if (partnerId is not null)
             cashFlow = cashFlow.Where(p => p.PartnerId == partnerId);

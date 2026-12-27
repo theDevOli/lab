@@ -4,6 +4,9 @@ namespace Laboratoire.Domain.Entity;
 
 public class Client
 {
+    // The client that holds the protocols reserved before the real client is known.
+    public const string SpotTaxId = "00000000000";
+
     [Required]
     public Guid? ClientId { get; set; }
     [Required]
@@ -28,4 +31,10 @@ public class Client
     public override int GetHashCode()
     => HashCode.Combine(this.ClientTaxId, this.ClientId);
 
+    // A client signs in with the tax id, so changing it renames the user.
+    public User CreateUser()
+    => new() { RoleId = Role.ClientRoleId, Username = ClientTaxId, IsActive = true };
+
+    public bool HasSameTaxId(Client other)
+    => ClientTaxId == other.ClientTaxId;
 }

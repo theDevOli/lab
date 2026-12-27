@@ -4,8 +4,6 @@ namespace Laboratoire.Domain.Entity;
 
 public class CropParameter
 {
-    private readonly int _maximumReference = 20;
-    private readonly int _mediumReference = 10;
     [JsonPropertyName("min")]
     public int Min { get; set; }
     [JsonPropertyName("med")]
@@ -30,13 +28,11 @@ public class CropParameter
         return HashCode.Combine(Min, Med, Max);
     }
 
-    // TODO:Implement latter
-    // public void GetValue(this CropParameter parameter, double? result)
-    // {
-    //     if (!result.HasValue) return;
-
-    //     int? test = result > _maximumReference ? parameter.Max
-    //              : result > _mediumReference ? parameter.Med
-    //              : parameter?.Min;
-    // }
+    /// <summary>
+    /// Chooses the dose by comparing the soil result with the references. Without a result, the dose is the minimum.
+    /// </summary>
+    public int DoseFor(double? result, double mediumReference, double maximumReference)
+    => result > maximumReference ? Max
+        : result > mediumReference ? Med
+        : Min;
 }

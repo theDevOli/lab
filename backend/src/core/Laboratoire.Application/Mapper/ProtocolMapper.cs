@@ -22,41 +22,6 @@ public static class ProtocolMapper
         IsCollectedByClient = dto.IsCollectedByClient,
     };
 
-    public static CropsNormalization[]? ToCropsNormalization(this ProtocolDtoAdd dto, string protocolId)
-    {
-        if (dto?.Crops is null)
-            return null;
-
-        return dto?.Crops?.Select(cropId => new CropsNormalization()
-        {
-            ProtocolId = protocolId,
-            // EntryDate = dto.EntryDate,
-            CropId = cropId
-        }).ToArray()! ?? null;
-    }
-
-    public static CashFlow ToCashFlow(this ProtocolDtoAdd dto, string protocolId)
-    => new CashFlow()
-    {
-        CashFlowId = default,
-        Description = dto.TotalPaid > 0 ? $"Entrada de: {dto.DisplayMoney()}, protocolo: {protocolId}" : $"Saida de: {dto.DisplayMoney()}",
-        TransactionId = dto.TransactionId,
-        PartnerId = dto.PartnerId,
-        TotalPaid = dto.TotalPaid,
-        PaymentDate = dto.PaymentDate
-    };
-
-    public static CashFlow ToCashFlow(this ProtocolDtoUpdate dto)
-    => new CashFlow()
-    {
-        CashFlowId = dto.CashFlowId,
-        Description = dto.TotalPaid > 0 ? $"Entrada de: {dto.DisplayMoney()}, protocolo: {dto.ProtocolId}" : $"Saida de: {dto.DisplayMoney()}",
-        TransactionId = dto.TransactionId,
-        PartnerId = dto.PartnerId,
-        TotalPaid = dto.TotalPaid == 0 ? null : dto.TotalPaid,
-        PaymentDate = dto.PaymentDate
-    };
-
     public static Protocol ToProtocol(this ProtocolDtoUpdate dto)
     => new Protocol()
     {
@@ -72,18 +37,6 @@ public static class ProtocolMapper
         ReportDate = dto.ReportDate,
         IsCollectedByClient = dto.IsCollectedByClient,
     };
-
-    public static CropsNormalization[]? ToCropsNormalization(this ProtocolDtoUpdate dto)
-    {
-        if (dto?.Crops is null)
-            return null;
-
-        return dto?.Crops?.Select(cropId => new CropsNormalization()
-        {
-            ProtocolId = dto.ProtocolId,
-            CropId = cropId
-        }).ToArray()! ?? null;
-    }
 
     public static IEnumerable<ProtocolDtoDisplay> ToProtocolDisplay(this IEnumerable<ProtocolDtoDisplayDb> dto, IEnumerable<CropsNormalization>? cropsNormalization, IEnumerable<Crop> crops)
     {
@@ -198,16 +151,5 @@ public static class ProtocolMapper
         EntryDate = default,
         ReportDate = default,
         IsCollectedByClient = default,
-    };
-
-    public static CashFlow ToCashFlow(this ProtocolDtoUpdateCashFlow dto)
-    => new CashFlow()
-    {
-        CashFlowId = dto.CashFlowId,
-        Description = $"{dto.Description}, {(dto.Description!.Contains("protcolo") ? "," : "protocolo:")} {dto.ProtocolId}",
-        TransactionId = default,
-        PartnerId = default,
-        TotalPaid = default,
-        PaymentDate = default
     };
 }

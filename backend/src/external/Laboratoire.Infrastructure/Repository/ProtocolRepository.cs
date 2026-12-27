@@ -379,21 +379,20 @@ public sealed class ProtocolRepository(DataContext dapper) : IProtocolRepository
     public async Task<bool> SaveProtocolSpotAsync(int? quantity, Guid? clientId, int propertyId)
     {
         var protocol = new List<ProtocolDtoAddBulk>();
-        var entryDate = DateTime.Now;
-        var reportDate = DateTime.Now.AddDays(3);
+        var spot = Protocol.CreateSpot(clientId, propertyId, DateTime.Now);
         for (int i = 0; i < quantity; i++)
         {
             var tempProtocol = new ProtocolDtoAddBulk()
             {
-                CashFlowId = null,
-                ReportId = null,
-                ClientId = clientId,
-                PropertyId = propertyId,
-                PartnerId = null,
-                CatalogId = 2,
-                EntryDate = entryDate,
-                ReportDate = reportDate,
-                IsCollectedByClient = true
+                CashFlowId = spot.CashFlowId,
+                ReportId = spot.ReportId,
+                ClientId = spot.ClientId,
+                PropertyId = spot.PropertyId,
+                PartnerId = spot.PartnerId,
+                CatalogId = spot.CatalogId,
+                EntryDate = spot.EntryDate,
+                ReportDate = spot.ReportDate,
+                IsCollectedByClient = spot.IsCollectedByClient
             };
             protocol.Add(tempProtocol);
         }

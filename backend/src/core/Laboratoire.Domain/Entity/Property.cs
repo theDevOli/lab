@@ -38,4 +38,6 @@ public class Property
     public override int GetHashCode()
     => HashCode.Combine(PropertyId, PropertyName, City, Area);
 
+    public bool NeedsPostalCode()
+    => PostalCode is null;
 }

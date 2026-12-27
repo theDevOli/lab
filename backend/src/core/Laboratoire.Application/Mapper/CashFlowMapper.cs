@@ -6,7 +6,7 @@ namespace Laboratoire.Application.Mapper;
 public static class CashFlowMapper
 {
     public static CashFlow ToCashFlow(this CashFlowDtoUpsert dto)
-    => new()
+    => new CashFlow()
     {
         CashFlowId = default,
         Description = dto.Description?.Trim(),
@@ -14,10 +14,10 @@ public static class CashFlowMapper
         PartnerId = dto.PartnerId,
         TotalPaid = dto.TotalPaid,
         PaymentDate = dto.PaymentDate,
-    };
+    }.DescribeWhenBlank();
 
     public static CashFlow ToCashFlow(this CashFlowDtoUpsert dto, int cashFlowId)
-    => new()
+    => new CashFlow()
     {
         CashFlowId = cashFlowId,
         Description = dto.Description?.Trim(),
@@ -25,6 +25,6 @@ public static class CashFlowMapper
         PartnerId = dto.PartnerId,
         TotalPaid = dto.TotalPaid,
         PaymentDate = dto.PaymentDate,
-    };
+    }.DescribeWhenBlank();
 
 }

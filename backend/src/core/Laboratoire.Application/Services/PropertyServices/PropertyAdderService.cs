@@ -21,7 +21,7 @@ public class PropertyAdderService
 
         var property = propertyDto.ToProperty();
 
-        if (property.PostalCode is null)
+        if (property.NeedsPostalCode())
         {
             logger.LogInformation("Postal code not provided. Attempting to retrieve using city and state.");
             var postalCode = await utilsRepository.GetPostalCodeByCityAndStateAsync(property.City, property.StateId);

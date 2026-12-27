@@ -32,7 +32,7 @@ public class AuthTokenRefresherService
         }
 
         var user = await userRepository.GetUserByIdAsync(userId);
-        if (user is null || user.IsActive == false)
+        if (user is null || !user.CanSignIn())
         {
             logger.LogWarning("Refresh rejected: user {UserId} does not exist or is inactive.", userId);
             return null;

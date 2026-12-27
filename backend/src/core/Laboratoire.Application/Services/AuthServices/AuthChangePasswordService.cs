@@ -27,11 +27,11 @@ public class AuthChangePasswordService
         var oldPassword = userDto.OldPassword;
         var newPassword = userDto.UserPassword;
 
-        var (passwordSaltFromDb, passwordHashFromDb) = auth.Password;
+        var password = auth.Password;
 
-        var oldPasswordHash = passwordHasher.HashPassword(oldPassword!, passwordSaltFromDb);
+        var oldPasswordHash = passwordHasher.HashPassword(oldPassword!, password.PasswordSalt);
 
-        if (!passwordHashFromDb.SequenceEqual(oldPasswordHash))
+        if (!password.Matches(oldPasswordHash))
         {
             logger.LogError("The old password is wrong for user {UserId}", userDto.UserId);
             return Error.SetError(ErrorMessage.Unauthorized, 401);

@@ -27,4 +27,10 @@ public class User
 
     public override int GetHashCode()
     => HashCode.Combine(UserId, Username);
+
+    public bool CanSignIn()
+    => IsActive != false;
+
+    public void ToggleStatus()
+    => IsActive = !IsActive;
 }

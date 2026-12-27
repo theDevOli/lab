@@ -23,7 +23,4 @@ public sealed class ProtocolDtoAdd
     public int? TransactionId { get; set; }
     public decimal? TotalPaid { get; set; }
     public DateTime? PaymentDate { get; set; }
-
-    public string DisplayMoney()
-    => $"R$ {TotalPaid?.ToString("F2")}";
 }

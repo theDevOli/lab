@@ -16,8 +16,17 @@ public class FertilizerSuggestion
 
 public class NPKFormulation
 {
+    public const double TarefasPerHectare = 3.3;
+
     public string Formulation { get; set; } = default!;
     public double? QuantityInHa { get; set; }
     public double? QuantityInTarefa { get; set; }
 
+    public static NPKFormulation Create(string formulation, double? quantityInHa)
+    => new()
+    {
+        Formulation = formulation,
+        QuantityInHa = quantityInHa,
+        QuantityInTarefa = quantityInHa / TarefasPerHectare
+    };
 }

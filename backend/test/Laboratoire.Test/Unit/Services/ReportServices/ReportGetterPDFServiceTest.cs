@@ -1,4 +1,3 @@
-using Laboratoire.Application.DTO;
 using Laboratoire.Application.Services.ReportServices;
 using Laboratoire.Application.ServicesContracts;
 using Laboratoire.Domain.Entity;
@@ -14,7 +13,7 @@ public class ReportGetterPDFServiceTest
     private readonly Mock<IParameterRepository> _parameterRepositoryMock;
     private readonly Mock<ICropsNormalizationGetterByReportIdService> _cropsNormalizationGetterMock;
     private readonly Mock<ICropRepository> _cropRepositoryMock;
-    private readonly Mock<IFertilizerGetterService> _fertilizerGetterServiceMock;
+    private readonly Mock<IFertilizerRepository> _fertilizerRepositoryMock;
     private readonly Mock<ILogger<ReportGetterPDFService>> _loggerMock;
 
     private readonly ReportGetterPDFService _service;
@@ -25,7 +24,7 @@ public class ReportGetterPDFServiceTest
         _parameterRepositoryMock = new Mock<IParameterRepository>();
         _cropsNormalizationGetterMock = new Mock<ICropsNormalizationGetterByReportIdService>();
         _cropRepositoryMock = new Mock<ICropRepository>();
-        _fertilizerGetterServiceMock = new Mock<IFertilizerGetterService>();
+        _fertilizerRepositoryMock = new Mock<IFertilizerRepository>();
         _loggerMock = new Mock<ILogger<ReportGetterPDFService>>();
 
         _service = new ReportGetterPDFService(
@@ -33,7 +32,7 @@ public class ReportGetterPDFServiceTest
             _parameterRepositoryMock.Object,
             _cropsNormalizationGetterMock.Object,
             _cropRepositoryMock.Object,
-            _fertilizerGetterServiceMock.Object,
+            _fertilizerRepositoryMock.Object,
             _loggerMock.Object
         );
     }
@@ -57,7 +56,7 @@ public class ReportGetterPDFServiceTest
         _parameterRepositoryMock.Verify(p => p.GetParametersByReportIdAsync(reportId), Times.Once);
         _cropsNormalizationGetterMock.Verify(c => c.GetCropByReportIdAsync(reportId), Times.Once);
         _cropRepositoryMock.Verify(c => c.GetAllCropsAsync(), Times.Never);
-        _fertilizerGetterServiceMock.Verify(f => f.GetAllFertilizersAsync(), Times.Never);
+        _fertilizerRepositoryMock.Verify(f => f.GetAllFertilizersAsync(), Times.Never);
     }
 
     [Fact]
@@ -87,7 +86,7 @@ public class ReportGetterPDFServiceTest
                 MinV=60,
             }
         };
-        var fertilizes = new List<FertilizerDtoGet> { new() { Formulation = "20-20-20" } };
+        var fertilizes = new List<Fertilizer> { new() { Nitrogen = 20, Phosphorus = 20, Potassium = 20 } };
         var parameters = new List<Parameter> { new() { ParameterName = "Fósforo" } };
         var cropsNormalization = new List<CropsNormalization> { new() { CropId = 1 } };
 
@@ -101,7 +100,7 @@ public class ReportGetterPDFServiceTest
         _cropRepositoryMock.Setup(c => c.GetAllCropsAsync())
             .ReturnsAsync(crops);
 
-        _fertilizerGetterServiceMock.Setup(f => f.GetAllFertilizersAsync())
+        _fertilizerRepositoryMock.Setup(f => f.GetAllFertilizersAsync())
             .ReturnsAsync(fertilizes);
 
         // Act
@@ -115,7 +114,7 @@ public class ReportGetterPDFServiceTest
         _parameterRepositoryMock.Verify(p => p.GetParametersByReportIdAsync(reportId), Times.Once);
         _cropsNormalizationGetterMock.Verify(c => c.GetCropByReportIdAsync(reportId), Times.Once);
         _cropRepositoryMock.Verify(c => c.GetAllCropsAsync(), Times.Once);
-        _fertilizerGetterServiceMock.Verify(f => f.GetAllFertilizersAsync(), Times.Once);
+        _fertilizerRepositoryMock.Verify(f => f.GetAllFertilizersAsync(), Times.Once);
     }
 
     [Fact]
@@ -133,7 +132,7 @@ public class ReportGetterPDFServiceTest
                 ]
         };
         var crops = new List<Crop> { new() { CropId = 1 } };
-        var fertilizes = new List<FertilizerDtoGet> { new() { Formulation = "20-20-20" } };
+        var fertilizes = new List<Fertilizer> { new() { Nitrogen = 20, Phosphorus = 20, Potassium = 20 } };
         var parameters = new List<Parameter> { new() { ParameterName = "Fósforo" } };
         var cropsNormalization = Enumerable.Empty<CropsNormalization>;
 
@@ -147,7 +146,7 @@ public class ReportGetterPDFServiceTest
         _cropRepositoryMock.Setup(c => c.GetAllCropsAsync())
             .ReturnsAsync(crops);
 
-        _fertilizerGetterServiceMock.Setup(f => f.GetAllFertilizersAsync())
+        _fertilizerRepositoryMock.Setup(f => f.GetAllFertilizersAsync())
             .ReturnsAsync(fertilizes);
 
         // Act
@@ -160,6 +159,6 @@ public class ReportGetterPDFServiceTest
         _parameterRepositoryMock.Verify(p => p.GetParametersByReportIdAsync(reportId), Times.Once);
         _cropsNormalizationGetterMock.Verify(c => c.GetCropByReportIdAsync(reportId), Times.Once);
         _cropRepositoryMock.Verify(c => c.GetAllCropsAsync(), Times.Never);
-        _fertilizerGetterServiceMock.Verify(f => f.GetAllFertilizersAsync(), Times.Never);
+        _fertilizerRepositoryMock.Verify(f => f.GetAllFertilizersAsync(), Times.Never);
     }
 }

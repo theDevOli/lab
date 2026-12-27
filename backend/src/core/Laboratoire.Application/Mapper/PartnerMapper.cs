@@ -23,13 +23,16 @@ public static class PartnerMapper
     };
 
     public static UserDtoAdd ToUser(this PartnerDtoUpsert dto)
-    => new()
     {
-        RoleId = 4,
-        Username = default,
-        Name = dto.PartnerName?.Trim(),
-        IsActive = true,
-        Client = default,
-        Partner = dto.ToPartner(),
-    };
+        var partner = dto.ToPartner();
+        var user = partner.CreateUser();
+
+        return new()
+        {
+            RoleId = user.RoleId,
+            Name = partner.PartnerName,
+            IsActive = user.IsActive,
+            Partner = partner,
+        };
+    }
 }

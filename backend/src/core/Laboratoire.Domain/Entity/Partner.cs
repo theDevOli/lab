@@ -31,4 +31,7 @@ public class Partner
         return HashCode.Combine(PartnerName,OfficeId, PartnerId);
     }
 
+    // The username is generated from the partner's name when the user is saved.
+    public User CreateUser()
+    => new() { RoleId = Role.PartnerRoleId, IsActive = true };
 }

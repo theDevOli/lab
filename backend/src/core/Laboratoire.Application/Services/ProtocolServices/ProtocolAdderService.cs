@@ -32,10 +32,11 @@ public class ProtocolAdderService
         var protocolId = await protocolRepository.AddProtocolAsync(protocol);
         logger.LogInformation("Protocol successfully added with ID: {ProtocolId}", protocolId);
 
+        protocol.ProtocolId = protocolId;
+
         if (protocolDto.TotalPaid is not null)
         {
-            protocol.ProtocolId = protocolId;
-            var cashFlow = protocolDto.ToCashFlow(protocolId!);
+            var cashFlow = protocol.CreateCashFlow(protocolDto.TransactionId, protocolDto.TotalPaid, protocolDto.PaymentDate);
             logger.LogDebug("Generated CashFlow from DTO: {@CashFlow}", cashFlow);
 
             var error = await cashFlowAdderService.AddCashFlowAsync(cashFlow, protocol);
@@ -55,7 +56,7 @@ public class ProtocolAdderService
             return Error.SetSuccess();
         }
 
-        var cropsNormalization = protocolDto.ToCropsNormalization(protocolId!);
+        var cropsNormalization = protocol.LinkCrops(protocolDto.Crops);
         if (cropsNormalization is null)
         {
             logger.LogInformation("Crops normalization conversion returned null. Ending process successfully.");

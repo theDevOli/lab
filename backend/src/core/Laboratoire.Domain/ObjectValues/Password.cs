@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Laboratoire.Domain.Exceptions;
 
 namespace Laboratoire.Domain.ObjectValues;
@@ -54,6 +55,12 @@ public sealed record Password
     /// </summary>
     /// <param name="salt">The password salt.</param>
     /// <param name="hash">The password hash.</param>
+    /// <summary>
+    /// Compares a hash created with this salt, in constant time.
+    /// </summary>
+    public bool Matches(byte[] hash)
+    => CryptographicOperations.FixedTimeEquals(PasswordHash, hash);
+
     public void Deconstruct(out byte[] salt, out byte[] hash)
     {
         salt = PasswordSalt;

@@ -28,7 +28,7 @@ public class AuthLoginService
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
 
-        if (user.IsActive == false)
+        if (!user.CanSignIn())
         {
             logger.LogWarning("Login attempt rejected: user '{Username}' is inactive.", userLogin.Username);
             return Error.SetError(ErrorMessage.Forbidden, 403);
@@ -40,11 +40,11 @@ public class AuthLoginService
             logger.LogError("Login failed: user {Username}'s authentication not found.", userLogin.Username);
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
-        var (passwordSalt, passwordHashFromDb) = auth.Password;
+        var password = auth.Password;
 
-        var passwordHashFromLogin = passwordHasher.HashPassword(userPassword!, passwordSalt);
+        var passwordHashFromLogin = passwordHasher.HashPassword(userPassword!, password.PasswordSalt);
 
-        if (!passwordHashFromDb.SequenceEqual(passwordHashFromLogin))
+        if (!password.Matches(passwordHashFromLogin))
         {
             logger.LogWarning("Login failed: incorrect password for user '{Username}'.", userLogin.Username);
             return Error.SetError(ErrorMessage.Unauthorized, 401);

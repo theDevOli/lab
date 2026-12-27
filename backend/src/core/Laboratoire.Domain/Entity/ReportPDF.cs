@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Laboratoire.Domain.ObjectValues;
 
 namespace Laboratoire.Domain.Entity;
 
@@ -54,6 +55,12 @@ public class ReportPDF
     // Um laudo sem data não tem com o que comparar e continua liberado.
     public bool IsReleased(DateTime today)
     => ReportDate is null || ReportDate.Value.Date <= today.Date;
+
+    public void SuggestFertilizers(IEnumerable<Crop> crops, IEnumerable<Fertilizer> fertilizers)
+    {
+        var soil = SoilAnalysis.From(Outputs);
+        Suggestions = crops.Select(crop => crop.SuggestFertilizer(soil, fertilizers)).ToList();
+    }
 
     public string ToTaxId()
     {

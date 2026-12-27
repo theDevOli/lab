@@ -28,7 +28,7 @@ public class UserPatchService
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
 
-        user.IsActive = !user.IsActive;
+        user.ToggleStatus();
         logger.LogInformation("Toggling user status. New IsActive value: {IsActive}", user.IsActive);
 
         var ok = await userRepository.UpdateUserStatusAsync(user);

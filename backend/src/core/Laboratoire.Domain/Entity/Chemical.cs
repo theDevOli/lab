@@ -39,4 +39,11 @@ public class Chemical
 
     public override int GetHashCode()
     => HashCode.Combine(this.ChemicalName, this.Concentration);
+
+    public ChemicalsNormalization[]? LinkHazards(IEnumerable<int?>? hazardIds)
+    => hazardIds?.Select(hazardId => new ChemicalsNormalization()
+    {
+        ChemicalId = ChemicalId,
+        HazardId = hazardId
+    }).ToArray();
 }

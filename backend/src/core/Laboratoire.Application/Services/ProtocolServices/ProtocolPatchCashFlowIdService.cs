@@ -1,3 +1,4 @@
+using Laboratoire.Domain.Entity;
 using Laboratoire.Application.DTO;
 using Laboratoire.Application.Mapper;
 using Laboratoire.Application.ServicesContracts;
@@ -25,7 +26,7 @@ public class ProtocolPatchCashFlowIdService
             logger.LogWarning("Protocol with ID {ProtocolId} not found.", protocol.ProtocolId);
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
-        var description = protocolDto.ToCashFlow()?.Description;
+        var description = CashFlow.AppendProtocol(protocolDto.Description, protocolDto.ProtocolId);
         var ok = await protocolRepository.PatchCashFlowIdWithDescriptionAsync(protocol,description);
         if (!ok)
         {

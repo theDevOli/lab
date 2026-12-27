@@ -41,12 +41,7 @@ public class ChemicalUpdatableService
             return Error.SetError(ErrorMessage.DbError, 500);
         }
 
-        var hazards = chemicalDto.Hazards?.Select(hazard => new ChemicalsNormalization
-        {
-            ChemicalId = chemical.ChemicalId,
-            HazardId = hazard
-        });
-
+        var hazards = chemical.LinkHazards(chemicalDto.Hazards);
         if (hazards is null)
         {
             logger.LogInformation("No hazard data provided for chemical ID: {ChemicalId}. Skipping hazard update.", chemical.ChemicalId);

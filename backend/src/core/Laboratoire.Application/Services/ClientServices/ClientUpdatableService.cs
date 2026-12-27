@@ -26,7 +26,7 @@ public class ClientUpdatableService
             return Error.SetError(ErrorMessage.NotFound, 404);
         }
 
-        if (client.ClientTaxId != clientDb.ClientTaxId)
+        if (!client.HasSameTaxId(clientDb))
         {
             logger.LogInformation("Client TaxId change detected: {Old} → {New}", clientDb.ClientTaxId, client.ClientTaxId);
 
