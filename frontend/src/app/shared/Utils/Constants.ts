@@ -27,6 +27,7 @@ export class Constants {
 
   static readonly PARAMETER_END_POINT: string = `${this.URL_BASE}/v1/api/Parameter`;
   static readonly PARTNER_END_POINT: string = `${this.URL_BASE}/v1/api/Partner`;
+  static readonly PAYMENT_REPORT_END_POINT: string = `${this.URL_BASE}/v1/api/PaymentReport`;
   static readonly PERMISSION_END_POINT: string = `${this.URL_BASE}/v1/api/Permission`;
   static readonly PROPERTY_END_POINT: string = `${this.URL_BASE}/v1/api/Property`;
   static readonly PROTOCOL_END_POINT: string = `${this.URL_BASE}/v1/api/Protocol`;

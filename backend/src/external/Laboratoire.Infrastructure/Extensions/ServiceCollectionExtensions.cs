@@ -14,6 +14,7 @@ using Laboratoire.Application.Services.CropServices;
 using Laboratoire.Application.Services.HazardServices;
 using Laboratoire.Application.Services.ParameterServices;
 using Laboratoire.Application.Services.PartnerServices;
+using Laboratoire.Application.Services.PaymentReportServices;
 using Laboratoire.Application.Services.PermissionServices;
 using Laboratoire.Application.Services.PropertyServices;
 using Laboratoire.Application.Services.ProtocolServices;
@@ -44,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IHazardRepository, HazardRepository>();
         services.AddScoped<IChemicalRepository, ChemicalRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
+        services.AddScoped<IPaymentReportRepository, PaymentReportRepository>();
         services.AddScoped<IFertilizerRepository, FertilizerRepository>();
         services.AddScoped<IPropertyRepository, PropertyRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
@@ -137,6 +139,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPartnerGetterByIdService, PartnerGetterByIdService>();
         services.AddScoped<IPartnerGetterService, PartnerGetterService>();
         services.AddScoped<IPartnerUpdatableService, PartnerUpdatableService>();
+
+        services.AddScoped<IPaymentReportGetterService, PaymentReportGetterService>();
 
         services.AddScoped<IPermissionAdderService, PermissionAdderService>();
         services.AddScoped<IPermissionGetterService, PermissionGetterService>();

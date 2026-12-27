@@ -1,0 +1,158 @@
+@using System.Globalization
+@model Laboratoire.Domain.Entity.PaymentReport
+@inject IWebHostEnvironment Environment
+@{
+    Layout = null;
+    var culture = new CultureInfo("pt-BR");
+    // Lido do disco pelo wkhtmltopdf, sem passar pela rede.
+    var styles = new Uri(System.IO.Path.Combine(Environment.WebRootPath, "styles.css")).AbsoluteUri;
+    var period = Model.Year is null ? "todos os anos" : $"entradas de {Model.Year}";
+    var periods = Model.Periods.Where(total => total.Paid + total.Pending > 0).ToArray();
+    var highest = periods.Select(total => total.Paid + total.Pending).DefaultIfEmpty(1).Max();
+    string Cash(decimal value) => value.ToString("C", culture);
+    string Day(DateTime? date) => date?.ToString("dd/MM/yyyy", culture) ?? "-";
+    string Width(decimal value) => (value / highest * 100).ToString("F2", CultureInfo.InvariantCulture);
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="@styles" />
+    <title>Pagamentos de @Model.PartnerName</title>
+    <style>
+        h2 { font-size: 1.1rem; margin: 2rem 0 0.6rem; page-break-after: avoid; }
+        tr { page-break-inside: avoid; }
+        thead { display: table-header-group; }
+        tfoot { display: table-row-group; }
+        td.number, th.number { text-align: right; white-space: nowrap; }
+        td.text, th.text { text-align: left; }
+        tfoot td { font-weight: bold; }
+        .totals td { width: 33.33%; font-size: 1.3rem; font-weight: bold; }
+        .totals span { display: block; font-size: 0.9rem; font-weight: normal; }
+        .chart td { border: 0; padding: 0.25rem 0.4rem; background-color: #ffffff; }
+        .chart .label { width: 3rem; }
+        .chart .amounts { width: 17rem; font-size: 0.9rem; }
+        .bar { height: 1.1rem; float: left; }
+        .paid { background-color: #257de0; }
+        .pending { background-color: #f47230; }
+        .key { display: inline-block; width: 0.8rem; height: 0.8rem; margin: 0 0.3rem 0 1rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="identification">
+        <h1>Pagamentos e pendências</h1>
+        <p>@(char.ToUpper(period[0]) + period[1..])</p>
+    </div>
+    <table class="client">
+        <tbody>
+        <tr>
+            <td class="label">Projetista</td>
+            <td>@Model.PartnerName</td>
+            <td class="label">Data do relatório</td>
+            <td>@Day(Model.Date)</td>
+        </tr>
+        </tbody>
+    </table>
+    <table class="totals">
+        <tbody>
+        <tr>
+            <td><span>Pago</span>@Cash(Model.Paid)</td>
+            <td><span>Pendente</span>@Cash(Model.Pending)</td>
+            <td><span>Protocolos pendentes</span>@Model.Debts.Length</td>
+        </tr>
+        </tbody>
+    </table>
+
+    @if (periods.Length > 0)
+    {
+        <h2>Por @(Model.Year is null ? "ano" : "mês") de entrada
+            <small><i class="key paid"></i>Pago<i class="key pending"></i>Pendente</small></h2>
+        <table class="chart">
+            <tbody>
+            @foreach (var total in periods)
+            {
+                <tr>
+                    <td class="label text">@total.Label</td>
+                    <td><div class="bar paid" style="width: @Width(total.Paid)%"></div><div class="bar pending" style="width: @Width(total.Pending)%"></div></td>
+                    <td class="amounts text">@Cash(total.Paid) pago, @Cash(total.Pending) pendente</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+
+    <h2>Pendências</h2>
+    @if (Model.Debts.Length == 0)
+    {
+        <p>Nenhum pagamento pendente.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+            <tr>
+                <th>Protocolo</th>
+                <th class="text">Cliente</th>
+                <th>Entrada</th>
+                <th class="number">Preço</th>
+                <th class="number">Pago</th>
+                <th class="number">Falta</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var entry in Model.Debts)
+            {
+                <tr>
+                    <td>@entry.ProtocolId</td>
+                    <td class="text">@entry.ClientName</td>
+                    <td>@Day(entry.EntryDate)</td>
+                    <td class="number">@Cash(entry.Price)</td>
+                    <td class="number">@Cash(entry.Paid)</td>
+                    <td class="number">@Cash(entry.Pending)</td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+            <tr>
+                <td class="text" colspan="5">Total pendente</td>
+                <td class="number">@Cash(Model.Pending)</td>
+            </tr>
+            </tfoot>
+        </table>
+    }
+
+    @if (Model.Payments.Length > 0)
+    {
+        <h2>Pagamentos recebidos</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Protocolo</th>
+                <th class="text">Cliente</th>
+                <th>Pagamento</th>
+                <th class="number">Valor</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var entry in Model.Payments)
+            {
+                <tr>
+                    <td>@entry.ProtocolId</td>
+                    <td class="text">@entry.ClientName</td>
+                    <td>@Day(entry.PaymentDate)</td>
+                    <td class="number">@Cash(entry.Paid)</td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+            <tr>
+                <td class="text" colspan="3">Total pago</td>
+                <td class="number">@Cash(Model.Paid)</td>
+            </tr>
+            </tfoot>
+        </table>
+    }
+</div>
+</body>
+</html>

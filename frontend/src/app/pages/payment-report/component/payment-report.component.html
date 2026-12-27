@@ -1,0 +1,188 @@
+<header class="toolbar">
+  <h2 class="title">Pagamentos</h2>
+  <div class="filter">
+  <label for="paymentYear">Ano de entrada</label>
+  <select
+    id="paymentYear"
+    class="form-select form-select-sm"
+    (change)="onChangeYear($event)"
+  >
+    @for(option of years();track option){
+    <option [value]="option" [selected]="option === year()">{{ option }}</option>
+    }
+    <option value="" [selected]="year() === null">Todos os anos</option>
+  </select>
+  </div>
+  @if(!isPartner){
+  <div class="filter">
+  <label for="paymentPartner">Projetista</label>
+  <select
+    id="paymentPartner"
+    class="form-select form-select-sm"
+    (change)="onChangePartner($event)"
+  >
+    <option value="" [selected]="!partnerId()">Todos</option>
+    @for(option of partnerOptions();track option.partnerId){
+    <option
+      [value]="option.partnerId"
+      [selected]="option.partnerId === partnerId()"
+    >
+      {{ option.label }}
+    </option>
+    } @if(partnerId()&&!pdfPartner()){
+    <option [value]="partnerId()" selected>Sem protocolos neste ano</option>
+    }
+  </select>
+  </div>
+  }
+  <div class="toolbar-end">
+    @if(pdfPartner()){
+    <button type="button" class="btn btn-primary" (click)="onDownload()">
+      Baixar PDF
+    </button>
+    } @else if(!isPartner){
+    <span>Escolha um projetista para baixar o PDF</span>
+    }
+  </div>
+</header>
+
+@if(report();as report){
+<div class="content">
+  <dl class="totals">
+    <div>
+      <dt>Pago</dt>
+      <dd>{{ toCash(report.paid) }}</dd>
+    </div>
+    <div>
+      <dt>Pendente</dt>
+      <dd>{{ toCash(report.pending) }}</dd>
+    </div>
+    <div>
+      <dt>Protocolos pendentes</dt>
+      <dd>{{ report.debts.length }}</dd>
+    </div>
+    <div>
+      <dt>Mais antigo em aberto</dt>
+      <dd>{{ report.debts.length ? report.oldestDays + " dias" : "Nenhum" }}</dd>
+    </div>
+  </dl>
+
+  @if(partnerBars().length){
+  <div class="charts">
+    <section aria-labelledby="partnerChart">
+      <h3 id="partnerChart">Por projetista</h3>
+      <p class="legend">
+        <span><i class="key paid"></i>Pago</span>
+        <span><i class="key pending"></i>Pendente</span>
+      </p>
+      <div class="rows" role="img" [attr.aria-label]="describeAll(partnerBars())">
+        @for(total of partnerBars();track total.label+total.partnerId){
+        <div class="row-bar" [ngbTooltip]="describe(total)">
+          <span class="name">{{ total.label }}</span>
+          <span class="track">
+            <span
+              class="paid"
+              [style.width.%]="(total.paid / partnerScale()) * 100"
+            ></span>
+            <span
+              class="pending"
+              [style.width.%]="(total.pending / partnerScale()) * 100"
+            ></span>
+          </span>
+          <span class="value">
+            {{ total.pending ? "Falta " + toCash(total.pending) : "Em dia" }}
+          </span>
+        </div>
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="periodChart">
+      <h3 id="periodChart">
+        Por {{ year() === null ? "ano" : "mês" }} de entrada
+      </h3>
+      <p class="legend">
+        <span><i class="key paid"></i>Pago</span>
+        <span><i class="key pending"></i>Pendente</span>
+      </p>
+      <div class="columns" role="img" [attr.aria-label]="describeAll(report.periods)">
+        <div class="axis">
+          <span>{{ toCash(periodScale()) }}</span>
+          <span>{{ toCash(periodScale() / 2) }}</span>
+          <span>R$ 0,00</span>
+        </div>
+        <div class="plot">
+          @for(total of report.periods;track total.label){
+          <div class="column" [ngbTooltip]="describe(total)">
+            <span class="stack">
+              <span
+                class="pending"
+                [style.height.%]="(total.pending / periodScale()) * 100"
+              ></span>
+              <span
+                class="paid"
+                [style.height.%]="(total.paid / periodScale()) * 100"
+              ></span>
+            </span>
+            <span class="name">{{ total.label }}</span>
+          </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+  }
+
+  <section aria-labelledby="debtList">
+    <h3 id="debtList">Lista de pendências</h3>
+    @if(report.debts.length){
+    <div class="table-area">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Protocolo</th>
+            @if(!isPartner){
+            <th>Projetista</th>
+            }
+            <th>Cliente</th>
+            <th>Entrada</th>
+            <th class="number">Em aberto</th>
+            <th class="number">Preço</th>
+            <th class="number">Pago</th>
+            <th class="number">Falta</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(entry of report.debts;track $index){
+          <tr>
+            <td>{{ entry.protocolId }}</td>
+            @if(!isPartner){
+            <td>{{ entry.partnerName }}</td>
+            }
+            <td>{{ entry.clientName }}</td>
+            <td>{{ toDate(entry.entryDate) }}</td>
+            <td class="number">
+              {{ entry.daysOpen }} {{ entry.daysOpen === 1 ? "dia" : "dias" }}
+            </td>
+            <td class="number">{{ toCash(entry.price) }}</td>
+            <td class="number">{{ toCash(entry.paid) }}</td>
+            <td class="number">
+              <strong>{{ toCash(entry.pending) }}</strong>
+            </td>
+          </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td [attr.colspan]="isPartner ? 6 : 7">Total pendente</td>
+            <td class="number">{{ toCash(report.pending) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    } @else {
+    <p>Nenhum pagamento pendente neste filtro.</p>
+    }
+  </section>
+</div>
+}
