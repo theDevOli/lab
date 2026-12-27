@@ -19,6 +19,9 @@ public static class ErrorMessage
     public readonly static string AnalysisTypeChanged = "Este tipo de laudo foi alterado por outra pessoa. Abra de novo e refaça a mudança.";
     public readonly static string ParameterInUse = "Este tipo de laudo já tem resultados lançados, por isso nenhum ensaio pode ser removido.";
 
+    public static string EditPeriodClosed(string protocolId, int firstYear)
+    => $"{protocolId}: o prazo para corrigir este laudo terminou. Só protocolos de {firstYear} em diante podem ser alterados.";
+
     public static string ReportNotReleased(DateTime reportDate)
     => $"Laudo ainda não liberado. O download só pode ser feito a partir de {reportDate:dd'/'MM'/'yyyy}.";
 }

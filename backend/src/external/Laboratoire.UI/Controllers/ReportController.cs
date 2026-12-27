@@ -23,6 +23,7 @@ public class ReportController
     IReportGetterPDFService reportGetterPDFService,
     IReportPatchService reportPatchService,
     IReportBatchService reportBatchService,
+    IReportRectificationService rectificationService,
     IWebHostEnvironment environment,
     ReportLayout reportLayout
 ) : Controller
@@ -50,7 +51,9 @@ public class ReportController
     [Authorize(Policy =Policy.Workers)]
     public async Task<IActionResult> AddReportAsync([FromBody] ReportDtoAdd reportDto)
     {
-        // var report = reportDto.ToReport();
+        var periodError = rectificationService.CheckPeriod([reportDto.ProtocolId]);
+        if (periodError.IsNotSuccess())
+            return StatusCode(periodError.StatusCode, ApiResponse<object>.Failure(periodError.Message!, periodError.StatusCode));
 
         var addError = await reportAdderService.AddReportAsync(reportDto);
         if (addError.IsNotSuccess())
@@ -67,7 +70,12 @@ public class ReportController
         if (reportId != report.ReportId)
             return BadRequest(ApiResponse<object>.Failure("The ID from route do not match within ID from body request", 400));
 
+        var periodError = await rectificationService.CheckPeriodAsync(reportId);
+        if (periodError.IsNotSuccess())
+            return StatusCode(periodError.StatusCode, ApiResponse<object>.Failure(periodError.Message!, periodError.StatusCode));
+
         var updateError = await reportPatchService.PatchReportAsync(report);
+        await rectificationService.RecordAsync(new() { ReportId = reportId }, User.GetUserId());
         if (updateError.IsNotSuccess())
             return StatusCode(updateError.StatusCode, ApiResponse<object>.Failure(updateError.Message!, updateError.StatusCode));
 
@@ -78,12 +86,23 @@ public class ReportController
     [Authorize(Policy = Policy.Workers)]
     public async Task<IActionResult> SaveResultsAsync([FromBody] ProtocolResults[] batch)
     {
+        var protocolIds = batch.Select(item => item.ProtocolId!).ToArray();
+        var periodError = rectificationService.CheckPeriod(protocolIds);
+        if (periodError.IsNotSuccess())
+            return StatusCode(periodError.StatusCode, ApiResponse<object>.Failure(periodError.Message!, periodError.StatusCode));
+
         var error = await reportBatchService.SaveResultsAsync(batch);
+        await rectificationService.RecordAsync(new() { ProtocolIds = protocolIds }, User.GetUserId());
         if (error.IsNotSuccess())
             return StatusCode(error.StatusCode, ApiResponse<object>.Failure(error.Message!, error.StatusCode));
 
         return Ok(ApiResponse<string>.Success(SuccessMessage.Updated));
     }
+
+    [HttpGet("{reportId}/Rectifications")]
+    [Authorize(Policy = Policy.Workers)]
+    public async Task<IActionResult> GetRectificationsAsync([FromRoute] Guid reportId)
+    => Ok(ApiResponse<IEnumerable<Rectification>>.Success(await rectificationService.GetRectificationsAsync(reportId)));
 
     [AllowAnonymous]
     [HttpGet("GenerateReport/{reportId}")]

@@ -6,7 +6,6 @@
     // Lidos do disco pelo wkhtmltopdf, sem passar pela rede.
     string FileUrl(string name) => new Uri(System.IO.Path.Combine(Environment.WebRootPath, name)).AbsoluteUri;
     var noPreposition= new string[]{"Física","Físico-Química","Química","Microbiologia"}.Contains(Model.ReportType);
-    var hasChemical = new string[]{"Físico-Química","Química"}.Contains(Model.ReportType);
     string subHeader = $"Análise {(noPreposition?"":"de ")}{Model.ReportType} em {Model.SampleType}.";
     var culture = new CultureInfo("pt-BR");
     var suggestions = Model?.Suggestions?.ToArray();
@@ -39,6 +38,19 @@
                 <span>Coleta efetuada pelo Laboratorio no dia @Model.EntryDate.</span>
             }
         </p>
+        @if (Model?.Rectifications.Length > 0)
+        {
+            <div class="observation rectification">
+                <span class="underline">Retificação:</span>
+                <p>Este laudo substitui as versões emitidas antes de @Model.Rectifications[^1].Date.ToString("dd/MM/yyyy", culture).</p>
+                <ul>
+                    @foreach (var rectification in Model.Rectifications)
+                    {
+                        <li>@rectification.Date.ToString("dd/MM/yyyy", culture): @string.Join("; ", rectification.Changes.Select(change => change.ToPublicText())).</li>
+                    }
+                </ul>
+            </div>
+        }
         </div>
         <div class="flex-justify">
             @if (Model?.QRCode is not null && Model?.ReportDate is not null)
@@ -54,7 +66,7 @@
                 </div>
             }
         </div>
-        @if (hasChemical && suggestions?.Length > 0)
+        @if (suggestions is not null && Model!.HasFertilizerReport())
             {
             <div class="suggestion">
             <div class="page-break"></div>

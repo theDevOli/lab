@@ -144,3 +144,14 @@ section {
     grid-column: span 2;
   }
 }
+
+.closed {
+  margin-bottom: 1rem;
+}
+
+#rectifications ul {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

@@ -8,5 +8,7 @@ public class CropsNormalization
     public int? CropId { get; set; }
     [Required]
     public string? ProtocolId { get; set; }
+    // Nulo quando a recomendação de insumos é toda calculada.
+    public CropRecommendation? Recommendation { get; set; }
 
 }

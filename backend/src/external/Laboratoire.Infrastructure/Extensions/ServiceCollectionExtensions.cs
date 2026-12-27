@@ -180,6 +180,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IReportGetterPDFService, ReportGetterPDFService>();
         services.AddScoped<IReportPatchService, ReportPatchService>();
         services.AddScoped<IReportBatchService, ReportBatchService>();
+        services.AddScoped<IReportRectificationService, ReportRectificationService>();
 
         services.AddScoped<IUserAdderService, UserAdderService>();
         services.AddScoped<IUserGetterByIdService, UserGetterByIdService>();

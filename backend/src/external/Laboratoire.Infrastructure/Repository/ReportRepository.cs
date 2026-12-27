@@ -57,6 +57,8 @@ public sealed class ReportRepository(DataContext dapper) : IReportRepository
         pr.protocol_id AS {nameof(Protocol.ProtocolId)},
 
         r.results AS {nameof(Report.Results)},
+        r.snapshot AS {nameof(ReportDtoPDFDb.Snapshot)},
+        r.rectifications AS {nameof(ReportDtoPDFDb.Rectifications)},
 
         c.client_name AS {nameof(Client.ClientName)},
         c.client_tax_id AS {nameof(Client.ClientTaxId)},
@@ -145,6 +147,63 @@ public sealed class ReportRepository(DataContext dapper) : IReportRepository
     )
     SELECT (SELECT COUNT(*) FROM linked) + (SELECT COUNT(*) FROM updated);
     """;
+    // Só a primeira emissão grava.
+    private readonly string _freezeReportSql =
+    """
+    UPDATE document.report
+    SET
+        snapshot = @SnapshotParameter::JSONB
+    WHERE
+        report_id = @ReportIdParameter
+        AND snapshot IS NULL;
+    """;
+    private readonly string _rectifyReportSql =
+    """
+    UPDATE document.report
+    SET
+        snapshot = @SnapshotParameter::JSONB,
+        rectifications = CASE
+            WHEN @RectificationParameter::JSONB IS NULL THEN rectifications
+            ELSE rectifications || jsonb_build_array(
+                @RectificationParameter::JSONB || jsonb_build_object(
+                    'UserName',
+                    (
+                        SELECT COALESCE(employee.name, partner.partner_name, account.username)
+                        FROM users.user AS account
+                        LEFT JOIN employee.employee AS employee USING (user_id)
+                        LEFT JOIN customers.partner AS partner ON partner.user_id = account.user_id
+                        WHERE account.user_id = @UserIdParameter
+                        LIMIT 1
+                    )
+                )
+            )
+        END
+    WHERE
+        report_id = @ReportIdParameter
+        AND jsonb_array_length(rectifications) = @CountParameter;
+    """;
+    private readonly string _getIssuedReportIdsSql =
+    """
+    SELECT
+        r.report_id
+    FROM
+        document.report AS r
+        INNER JOIN document.protocol AS p USING (report_id)
+    WHERE
+        r.snapshot IS NOT NULL
+        AND CARDINALITY(r.results) > 0
+        AND RIGHT(p.protocol_id, 4) >= @FirstYearParameter
+        AND (
+            p.protocol_id = ANY(@ProtocolIdsParameter::TEXT[])
+            OR r.report_id = @ReportIdParameter
+            OR p.client_id = @ClientIdParameter
+            OR p.property_id = @PropertyIdParameter
+        );
+    """;
+    private readonly string _getRectificationsSql =
+    """
+    SELECT rectifications FROM document.report WHERE report_id = @ReportIdParameter;
+    """;
     private readonly string _resetReportSql =
     $"""
     UPDATE document.report
@@ -232,6 +291,43 @@ public sealed class ReportRepository(DataContext dapper) : IReportRepository
         parameters.Add("@BatchParameter", JsonSerializer.Serialize(batch), DbType.String);
 
         return await dapper.LoadDataSingleAsync<long>(_saveBatchSql, parameters) == reports.Count;
+    }
+    public Task<bool> FreezeReportAsync(Guid? reportId, ReportSnapshot snapshot)
+    {
+        DynamicParameters parameters = new();
+        parameters.Add("@ReportIdParameter", reportId, DbType.Guid);
+        parameters.Add("@SnapshotParameter", JsonSerializer.Serialize(snapshot, ReportMapper.SnapshotOptions), DbType.String);
+
+        return dapper.ExecuteSqlAsync(_freezeReportSql, parameters);
+    }
+    public Task<bool> RectifyReportAsync(Guid? reportId, ReportSnapshot snapshot, Rectification? rectification, Guid? userId, int recordedCount)
+    {
+        DynamicParameters parameters = new();
+        parameters.Add("@ReportIdParameter", reportId, DbType.Guid);
+        parameters.Add("@SnapshotParameter", JsonSerializer.Serialize(snapshot, ReportMapper.SnapshotOptions), DbType.String);
+        parameters.Add("@RectificationParameter", rectification is null ? null : JsonSerializer.Serialize(rectification), DbType.String);
+        parameters.Add("@UserIdParameter", userId, DbType.Guid);
+        parameters.Add("@CountParameter", recordedCount, DbType.Int32);
+
+        return dapper.ExecuteSqlAsync(_rectifyReportSql, parameters);
+    }
+    public Task<IEnumerable<Guid>> GetIssuedReportIdsAsync(IssuedReportFilter filter, int firstYear)
+    {
+        DynamicParameters parameters = new();
+        parameters.Add("@FirstYearParameter", firstYear.ToString(), DbType.String);
+        parameters.Add("@ProtocolIdsParameter", filter.ProtocolIds ?? [], DbType.Object);
+        parameters.Add("@ReportIdParameter", filter.ReportId, DbType.Guid);
+        parameters.Add("@ClientIdParameter", filter.ClientId, DbType.Guid);
+        parameters.Add("@PropertyIdParameter", filter.PropertyId, DbType.Int32);
+
+        return dapper.LoadDataAsync<Guid>(_getIssuedReportIdsSql, parameters);
+    }
+    public async Task<IEnumerable<Rectification>> GetRectificationsAsync(Guid reportId)
+    {
+        DynamicParameters parameters = new();
+        parameters.Add("@ReportIdParameter", reportId, DbType.Guid);
+
+        return (await dapper.LoadDataSingleAsync<string>(_getRectificationsSql, parameters)).ToRectifications();
     }
     public async Task<bool> ResetReportAsync(Guid? reportId)
     {

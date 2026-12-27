@@ -19,6 +19,14 @@ public class ReportResult
 
     [JsonPropertyName("equation")]
     public string? Equation { get; set; }
+    public static bool AreSame(ReportResult[]? some, ReportResult[]? others)
+    {
+        static HashSet<(int?, double?, double?, double?)> ToValues(ReportResult[]? results)
+        => (results ?? []).Select(result => (result.ParameterId, result.ValueA, result.ValueB, result.ValueC)).ToHashSet();
+
+        return ToValues(some).SetEquals(ToValues(others));
+    }
+
     public override string ToString()
     {
         if (ValueA is null)

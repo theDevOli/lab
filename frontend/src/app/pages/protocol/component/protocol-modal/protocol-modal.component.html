@@ -33,11 +33,17 @@
       </div>
 
       <form class="modal-body" [formGroup]="form">
+        @if(isPeriodClosed){
+        <p class="summary closed" id="periodClosed">
+          O prazo para corrigir este laudo terminou. Só o pagamento pode ser
+          alterado.
+        </p>
+        }
         <div [hidden]="view !== 'edit'">
           <section aria-labelledby="clientTitle">
             <div class="section-header">
               <h6 id="clientTitle">Cliente e propriedade</h6>
-              @if(!isChangingClient){
+              @if(!isChangingClient && !isPeriodClosed){
               <button
                 type="button"
                 class="btn btn-sm btn-row"
@@ -178,7 +184,9 @@
                   formControlName="reportDate"
                 />
               </div>
-              @if(form.get('catalogId')?.value <= 3){
+              @if(form.get('catalogId')?.value <= 3){ @if(isPeriodClosed){
+              <p class="summary" id="cropNames">Culturas: {{ cropNames }}</p>
+              } @else {
               <div>
                 <label for="crops" class="form-label">Culturas</label>
                 <app-chip-input
@@ -187,7 +195,7 @@
                   (value)="onSetCrops($event)"
                 />
               </div>
-              }
+              } }
               <div class="form-check wide">
                 <input
                   type="checkbox"
@@ -201,6 +209,43 @@
               </div>
             </div>
           </section>
+
+          @if(informedCrops.length > 0){
+          <section aria-labelledby="inputsTitle" id="inputs">
+            <div class="section-header">
+              <h6 id="inputsTitle">Relatório de insumos</h6>
+            </div>
+            <p class="hint">
+              O que ficar em branco é calculado pelos resultados do laudo.
+            </p>
+            @for(crop of informedCrops;track crop.cropId){ @for(stage of
+            stages;track stage.key){
+            <fieldset class="result">
+              <legend>{{ crop.name }}: {{ stage.label }}</legend>
+              @for(field of npkFields;track field.key){
+              <div>
+                <label
+                  class="form-label"
+                  [for]="crop.cropId + stage.key + field.key"
+                  >{{ field.label }}</label
+                >
+                <input
+                  class="form-control form-control-sm"
+                  placeholder="Automático"
+                  min="0"
+                  step="any"
+                  [type]="field.key === 'formulation' ? 'text' : 'number'"
+                  [id]="crop.cropId + stage.key + field.key"
+                  [value]="getInformed(crop.cropId, stage.key, field.key)"
+                  [disabled]="isPeriodClosed"
+                  (change)="onInform(crop.cropId, stage.key, field.key, $event)"
+                />
+              </div>
+              }
+            </fieldset>
+            } }
+          </section>
+          }
 
           <section aria-labelledby="paymentTitle">
             <div class="section-header">
@@ -266,6 +311,30 @@
               </div>
             </div>
           </section>
+
+          @if(rectifications === null || rectifications.length > 0){
+          <section aria-labelledby="rectificationsTitle" id="rectifications">
+            <div class="section-header">
+              <h6 id="rectificationsTitle">Retificações</h6>
+            </div>
+            @for(item of rectifications;track $index){
+            <p class="summary">
+              {{ item.date | date : "dd/MM/yyyy 'às' HH:mm" }} ·
+              {{ item.userName ?? "alteração fora do sistema" }}
+            </p>
+            <ul>
+              @for(change of item.changes;track $index){
+              <li>
+                {{ change.field }}: de {{ change.before || "vazio" }} para
+                {{ change.after || "vazio" }}
+              </li>
+              }
+            </ul>
+            } @empty {
+            <p class="hint">Não foi possível carregar as retificações.</p>
+            }
+          </section>
+          }
         </div>
 
         <div
@@ -273,9 +342,11 @@
           [hidden]="view !== 'results'"
           (input)="onChangeResults()"
         >
+          @if(!isPeriodClosed){
           <p class="hint">
             Ao alterar um resultado, preencha todos os campos desta tela.
           </p>
+          }
           @for(parameter of parameters;track parameter.parameterId){
           <fieldset class="result">
             <legend>{{ parameter.parameterName }}</legend>

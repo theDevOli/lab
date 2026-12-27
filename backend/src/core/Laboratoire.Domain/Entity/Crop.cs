@@ -43,7 +43,7 @@ public class Crop
     public override int GetHashCode()
     => HashCode.Combine(this.CropId, this.CropName);
 
-    public FertilizerSuggestion SuggestFertilizer(SoilAnalysis soil, IEnumerable<Fertilizer> fertilizers)
+    public FertilizerSuggestion SuggestFertilizer(SoilAnalysis soil, IEnumerable<Fertilizer> fertilizers, CropRecommendation? informed = null)
     {
         var necessity = GetNecessity(soil);
         var fertilizer = Fertilizer.ChooseFor(necessity, fertilizers);
@@ -58,8 +58,10 @@ public class Crop
             NitrogenNecessity = necessity.Nitrogen,
             PhosphorusNecessity = necessity.Phosphorus,
             PotassiumNecessity = necessity.Potassium,
-            Base = NPKFormulation.Create(fertilizer.GetFormulation(), baseQuantity),
+            Base = NPKFormulation.Create(fertilizer.GetFormulation(), baseQuantity)
+                .ReplaceWith(informed?.Base, necessity.Nitrogen),
             Cover = NPKFormulation.Create(CoverFormulation, NitrogenCover * 100 / CoverNitrogen)
+                .ReplaceWith(informed?.Cover, NitrogenCover)
         };
     }
 

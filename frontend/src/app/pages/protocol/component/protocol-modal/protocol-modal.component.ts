@@ -8,6 +8,7 @@ import {
   OnDestroy,
   ViewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 import { ChipInputComponent } from '../../../../core/shell/chip-input/chip-input.component';
@@ -18,7 +19,12 @@ import { ProtocolService } from '../../service/protocol.service';
 
 import { Utils } from '../../../../shared/Utils/Utils';
 import { ISetForm } from '../../../../shared/interfaces/ISetForm.interface';
+import {
+  INpkFormulation,
+  IRecommendation,
+} from '../../../../shared/interfaces/IRecommendation.interface';
 import { ISubmitForm } from '../../../../shared/interfaces/ISubmitForm.interface';
+import { IRectification } from '../../../../shared/api-contracts/IRectification.interface';
 import { IParameterGet } from '../../../../shared/api-contracts/IParameterGet.interface';
 import { IModelFormData } from '../../../../shared/interfaces/IModalFormData.interface';
 import { IProtocolDetails } from '../../../../shared/interfaces/IProtocolDetails.interface';
@@ -28,7 +34,7 @@ declare var bootstrap: any;
 @Component({
   selector: 'app-protocol-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, ChipInputComponent],
+  imports: [ReactiveFormsModule, ChipInputComponent, DatePipe],
   templateUrl: './protocol-modal.component.html',
   styleUrl: './protocol-modal.component.scss',
 })
@@ -51,6 +57,8 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
   public view: 'edit' | 'results' = 'edit';
   public isChangingClient = false;
   public saving = false;
+  public isPeriodClosed = false;
+  public rectifications: IRectification[] | null = [];
 
   public catalogOptions = this._globalDataService.catalogOptions;
   public clientOptions = this._globalDataService.clientOptions;
@@ -62,6 +70,16 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     nameId: 'crops',
     label: 'Culturas',
   };
+
+  public stages = [
+    { key: 'base', label: 'adubação de plantio' },
+    { key: 'cover', label: 'adubação de cobertura' },
+  ] as const;
+  public npkFields = [
+    { key: 'formulation', label: 'Fórmula NPK' },
+    { key: 'quantityInHa', label: 'Correção (kg/ha)' },
+    { key: 'quantityInTarefa', label: 'Correção (kg/tarefa)' },
+  ] as const;
 
   private _modal: any;
   private _opener: HTMLElement | null = null;
@@ -147,6 +165,12 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
       options: this._globalDataService.cropOptions(),
     };
 
+    this.isPeriodClosed = this._protocolService.isPeriodClosed(data.protocolId);
+    if (this.isPeriodClosed)
+      for (const [name, control] of Object.entries(this.form.controls))
+        if (!['totalPaid', 'transactionId', 'paymentDate'].includes(name))
+          control.disable({ emitEvent: false });
+
     this._initialValues = this.getComparableValues();
     this._section = section ?? null;
     this._isSaved = false;
@@ -155,8 +179,20 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     this.isChangingClient = !data.details.clientId;
     this.data = data;
 
+    this.rectifications = [];
     this._changeDetector.detectChanges();
     this._modal?.show();
+    await this.loadRectifications(data);
+  }
+
+  private async loadRectifications(data: IProtocolDetails): Promise<void> {
+    if (!data.details.reportId) return;
+
+    const rectifications = await this._protocolService.getRectifications(
+      data.details.reportId
+    );
+    // A janela pode já estar mostrando outro protocolo.
+    if (this.data === data) this.rectifications = rectifications;
   }
 
   public get heading(): string {
@@ -200,12 +236,85 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     return Object.entries(this.form.controls)
       .filter(([_key, control]) => control.touched && control.errors)
       .map(
-        ([key]) =>
+        ([key, control]) =>
+          control.errors?.['message'] ??
           `${this._propertyNameService.getPropertyName(
             key
           )}: preencha este campo.`
       )
       .filter((error, index, errors) => errors.indexOf(error) === index);
+  }
+
+  // Só estes tipos imprimem o Relatório de Uso de Insumos.
+  public get informedCrops(): { cropId: number; name: string }[] {
+    return [2, 3].includes(Number(this.form.get('catalogId')?.value))
+      ? this.crops
+      : [];
+  }
+
+  public get cropNames(): string {
+    return this.crops.map(({ name }) => name).join(', ') || 'nenhuma';
+  }
+
+  private get crops(): { cropId: number; name: string }[] {
+    const options = this._globalDataService.cropOptions();
+    return ((this.form.get('crops')?.value as number[]) ?? []).map((cropId) => ({
+      cropId,
+      name:
+        options.find((option) => Number(option.value) === cropId)?.label ?? '',
+    }));
+  }
+
+  public getInformed(
+    cropId: number,
+    stage: 'base' | 'cover',
+    field: keyof INpkFormulation
+  ): string | number {
+    return this.findRecommendation(cropId)?.[stage]?.[field] ?? '';
+  }
+
+  public onInform(
+    cropId: number,
+    stage: 'base' | 'cover',
+    field: keyof INpkFormulation,
+    event: Event
+  ): void {
+    const text = (event.target as HTMLInputElement).value.trim();
+    const value = text === '' ? null : field === 'formulation' ? text : +text;
+    const current = this.findRecommendation(cropId);
+    const npk = {
+      formulation: null,
+      quantityInHa: null,
+      quantityInTarefa: null,
+      ...current?.[stage],
+      [field]: value,
+    };
+    const isEmpty = Object.values(npk).every((item) => item === null);
+    const changed: IRecommendation = {
+      cropId,
+      base: current?.base ?? null,
+      cover: current?.cover ?? null,
+      [stage]: isEmpty ? null : npk,
+    };
+
+    this.setRecommendations([
+      ...this.recommendations.filter((item) => item.cropId !== cropId),
+      ...(changed.base || changed.cover ? [changed] : []),
+    ]);
+  }
+
+  private get recommendations(): IRecommendation[] {
+    return this.form.get('recommendations')?.value ?? [];
+  }
+
+  private findRecommendation(cropId: number): IRecommendation | undefined {
+    return this.recommendations.find((item) => item.cropId === cropId);
+  }
+
+  private setRecommendations(items: IRecommendation[]): void {
+    this.form
+      .get('recommendations')
+      ?.setValue([...items].sort((a, b) => a.cropId - b.cropId));
   }
 
   public get propertyLabel(): string {
@@ -290,6 +399,9 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
 
   public onSetCrops(ids: number[]): void {
     this.form.get('crops')?.setValue(ids);
+    this.setRecommendations(
+      this.recommendations.filter(({ cropId }) => ids.includes(cropId))
+    );
   }
 
   public setView(view: 'edit' | 'results'): void {
@@ -331,7 +443,12 @@ export class ProtocolModalComponent implements AfterViewInit, OnDestroy {
     return Object.fromEntries(
       Object.entries(this.form.getRawValue())
         .filter(([key]) => !ignored.includes(key))
-        .map(([key, value]) => [key, String(value || (value === 0 ? 0 : ''))])
+        .map(([key, value]) => [
+          key,
+          key === 'recommendations'
+            ? JSON.stringify(value ?? [])
+            : String(value || (value === 0 ? 0 : '')),
+        ])
     );
   }
 }

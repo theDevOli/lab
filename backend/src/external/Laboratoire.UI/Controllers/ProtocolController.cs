@@ -1,3 +1,4 @@
+using Laboratoire.UI.Utils;
 using Microsoft.AspNetCore.Mvc;
 
 using Laboratoire.Application.Utils;
@@ -17,7 +18,8 @@ public class ProtocolController
     IProtocolYearGetterService protocolYearGetterService,
     IProtocolUpdatableService protocolUpdatableService,
     IProtocolPatchCashFlowIdService protocolPatchCashFlowIdService,
-    IProtocolSpotSaverService protocolSpotSaverService
+    IProtocolSpotSaverService protocolSpotSaverService,
+    IReportRectificationService rectificationService
 )
 : ControllerBase
 {
@@ -75,7 +77,12 @@ public class ProtocolController
         if (protocolId != protocolDto.ProtocolId)
             return BadRequest(ApiResponse<object>.Failure(ErrorMessage.BadRequestID, 400));
 
+        var periodError = await rectificationService.CheckPeriodAsync(protocolDto);
+        if (periodError.IsNotSuccess())
+            return StatusCode(periodError.StatusCode, ApiResponse<object>.Failure(periodError.Message!, periodError.StatusCode));
+
         var updateError = await protocolUpdatableService.UpdateProtocolAsync(protocolDto);
+        await rectificationService.RecordAsync(new() { ProtocolIds = [protocolId], ReportId = protocolDto.ReportId }, User.GetUserId());
         if (updateError.IsNotSuccess())
             return StatusCode(updateError.StatusCode, ApiResponse<object>.Failure(updateError.Message!, updateError.StatusCode));
 

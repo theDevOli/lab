@@ -48,6 +48,15 @@ public class Protocol
         return other.CatalogId != this.CatalogId;
     }
 
+    public bool HasSameReportData(Protocol other)
+    => other.ClientId == ClientId
+    && other.PropertyId == PropertyId
+    && other.PartnerId == PartnerId
+    && other.CatalogId == CatalogId
+    && other.EntryDate?.Date == EntryDate?.Date
+    && other.ReportDate?.Date == ReportDate?.Date
+    && other.IsCollectedByClient == IsCollectedByClient;
+
     public bool ToAddCashFlow()
     => CashFlowId is null;
 
@@ -57,11 +66,12 @@ public class Protocol
     public CashFlow CreateCashFlow(int? transactionId, decimal? totalPaid, DateTime? paymentDate)
     => CashFlow.ForProtocol(this, transactionId, totalPaid, paymentDate);
 
-    public CropsNormalization[]? LinkCrops(IEnumerable<int?>? cropIds)
+    public CropsNormalization[]? LinkCrops(IEnumerable<int?>? cropIds, IEnumerable<CropRecommendation>? recommendations = null)
     => cropIds?.Select(cropId => new CropsNormalization()
     {
         ProtocolId = ProtocolId,
-        CropId = cropId
+        CropId = cropId,
+        Recommendation = recommendations?.FirstOrDefault(item => item.CropId == cropId && !item.IsEmpty())
     }).ToArray();
 
     /// <summary>

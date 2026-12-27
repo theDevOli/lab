@@ -51,4 +51,6 @@ public sealed class ReportDtoPDFDb
     public string[]? Legends { get; set; }
     [Required]
     public bool? IsCollectedByClient { get; set; }
+    public string? Snapshot { get; set; }
+    public string? Rectifications { get; set; }
 }

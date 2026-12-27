@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 
 import { ProtocolModalComponent } from './protocol-modal.component';
+import { ProtocolService } from '../../service/protocol.service';
 import { GlobalDataService } from '../../../../core/services/global-data.service';
 
 describe('ProtocolModalComponent', () => {
@@ -16,7 +17,11 @@ describe('ProtocolModalComponent', () => {
     };
   });
 
-  async function setup(save = async () => true) {
+  async function setup(
+    save = async () => true,
+    protocolId = '0002/2026',
+    reportId: string | null = null
+  ) {
     TestBed.configureTestingModule({
       imports: [ProtocolModalComponent],
       providers: [provideHttpClient()],
@@ -33,6 +38,7 @@ describe('ProtocolModalComponent', () => {
     fixture.detectChanges();
 
     const details = {
+      reportId,
       clientId: 'c1',
       propertyId: 1,
       catalogId: 1,
@@ -47,7 +53,7 @@ describe('ProtocolModalComponent', () => {
     await fixture.componentInstance.open({
       method: 'PUT',
       data: {
-        protocolId: '0002/2026',
+        protocolId,
         clientName: 'José',
         clientTaxId: '111.222.333-01',
         isPaid: 'Falta R$ 40,00',
@@ -98,6 +104,73 @@ describe('ProtocolModalComponent', () => {
 
     expect(modal.form.get('catalogId')?.value).toBe(1);
     expect(modal.form.get('price')?.value).toBe(100);
+  });
+
+  it('guarda os insumos informados e volta ao automático ao apagar', async () => {
+    const { componentInstance: modal } = await setup();
+    const type = (field: any, value: string) =>
+      modal.onInform(4, 'base', field, { target: { value } } as any);
+    modal.form.get('catalogId')?.setValue(3);
+    modal.onSetCrops([4]);
+    const before = modal.pendingChanges;
+    expect(modal.informedCrops.length).toBe(1);
+
+    type('formulation', '00-20-20');
+    expect(modal.form.get('recommendations')?.errors?.['message']).toContain(
+      'informe a correção'
+    );
+    type('quantityInHa', '330.5');
+    expect(modal.form.get('recommendations')?.value).toEqual([
+      {
+        cropId: 4,
+        base: { formulation: '00-20-20', quantityInHa: 330.5, quantityInTarefa: null },
+        cover: null,
+      },
+    ]);
+    expect(modal.form.get('recommendations')?.valid).toBeTrue();
+    expect(modal.pendingChanges).toBe(before + 1);
+
+    type('formulation', '');
+    type('quantityInHa', '');
+    expect(modal.form.get('recommendations')?.value).toEqual([]);
+    expect(modal.pendingChanges).toBe(before);
+  });
+
+  it('fora do prazo só deixa mudar o pagamento', async () => {
+    const { componentInstance: modal, nativeElement } = await setup(
+      undefined,
+      `0002/${new Date().getFullYear() - 4}`
+    );
+    const enabled = Object.entries(modal.form.controls)
+      .filter(([, control]) => control.enabled)
+      .map(([name]) => name);
+
+    expect(enabled.sort()).toEqual(['paymentDate', 'totalPaid', 'transactionId']);
+    expect(nativeElement.querySelector('#periodClosed')).not.toBeNull();
+    expect(nativeElement.querySelector('#changeClient')).toBeNull();
+    expect(nativeElement.querySelector('app-chip-input')).toBeNull();
+    expect(nativeElement.querySelector('#cropNames')).not.toBeNull();
+  });
+
+  it('mostra o que foi retificado e avisa quando não carrega', async () => {
+    const load = spyOn(ProtocolService.prototype, 'getRectifications');
+    load.and.resolveTo([
+      {
+        date: '2026-12-27T10:30:00',
+        userName: 'Ana',
+        changes: [{ field: 'pH', before: '6,00', after: null }],
+      },
+    ]);
+    const fixture = await setup(undefined, undefined, 'r1');
+    fixture.detectChanges();
+    const text = () =>
+      fixture.nativeElement.querySelector('#rectifications').textContent;
+    expect(text()).toMatch(/27\/12\/2026 às 10:30 ·\s+Ana/);
+    expect(text()).toMatch(/pH: de 6,00 para\s+vazio/);
+
+    fixture.componentInstance.rectifications = null;
+    fixture.detectChanges();
+    expect(text()).toContain('Não foi possível carregar');
   });
 
   it('não salva com campo obrigatório vazio e diz qual é', async () => {

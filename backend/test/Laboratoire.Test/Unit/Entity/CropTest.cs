@@ -79,6 +79,43 @@ public class CropTest
     }
 
     [Fact]
+    public void SuggestFertilizer_ShouldUseTheInformedValues_AndCalculateTheRest()
+    {
+        FertilizerSuggestion Suggest(NPKFormulation? @base, NPKFormulation? cover = null)
+        => CreateCrop().SuggestFertilizer(
+            new SoilAnalysis(5, 20, 50, 10), Fertilizers, new CropRecommendation { Base = @base, Cover = cover });
+        var automatic = CreateCrop().SuggestFertilizer(new SoilAnalysis(5, 20, 50, 10), Fertilizers);
+
+        var formulation = Suggest(new() { Formulation = "04-14-08" });
+        Assert.Equal("04-14-08", formulation.Base.Formulation);
+        Assert.Equal(automatic.NitrogenNecessity * 100.0 / 4, formulation.Base.QuantityInHa);
+        Assert.Equal(automatic.Cover.ToText(), formulation.Cover.ToText());
+
+        var perHectare = Suggest(new() { QuantityInHa = 330 }).Base;
+        Assert.Equal(automatic.Base.Formulation, perHectare.Formulation);
+        Assert.Equal(100, perHectare.QuantityInTarefa!.Value, 6);
+
+        Assert.Equal(330, Suggest(null, new() { QuantityInTarefa = 100 }).Cover.QuantityInHa!.Value, 6);
+
+        var both = Suggest(new() { Formulation = "00-20-20", QuantityInHa = 0, QuantityInTarefa = 7 }).Base;
+        Assert.Equal("00-20-20, 0,00 kg/ha, 7,00 kg/tarefa", both.ToText());
+    }
+
+    [Theory]
+    [InlineData("04-14-08", null, true)]
+    [InlineData("4-14-8", null, true)]
+    [InlineData(null, 0.0, true)]
+    [InlineData("00-20-20", 100.0, true)]
+    [InlineData("00-20-20", null, false)]
+    [InlineData("4/14/8", null, false)]
+    [InlineData(null, -1.0, false)]
+    public void Recommendation_ShouldRefuseWhatCannotBeUsed(string? formulation, double? quantity, bool isValid)
+    => Assert.Equal(isValid, new CropRecommendation
+    {
+        Cover = new() { Formulation = formulation!, QuantityInHa = quantity }
+    }.FindProblem() is null);
+
+    [Fact]
     public void SuggestFertilizers_ShouldReadTheSoilFromTheReport()
     {
         var report = new ReportPDF

@@ -28,6 +28,7 @@ public sealed class ProtocolDtoUpdate
     public DateTime? EntryDate { get; set; }
     public DateTime? ReportDate { get; set; }
     public int?[]? Crops { get; set; }
+    public CropRecommendation[]? Recommendations { get; set; }
     [Required]
     public bool? IsCollectedByClient { get; set; }
     public ReportResult[]? Results { get; set; }

@@ -33,7 +33,8 @@ public class PropertyControllerTests
             _propertyGetterByClientIdServiceMock.Object,
             _propertyGetterToDisplayServiceMock.Object,
             _propertyAdderServiceMock.Object,
-            _propertyUpdatableServiceMock.Object
+            _propertyUpdatableServiceMock.Object,
+            Mock.Of<IReportRectificationService>()
         );
     }
 

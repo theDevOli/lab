@@ -31,7 +31,8 @@ public class ProtocolControllerTests
             _protocolYearGetterServiceMock.Object,
             _protocolUpdatableServiceMock.Object,
             _protocolPatchCashFlowIdServiceMock.Object,
-            _protocolSpotSaverServiceMock.Object
+            _protocolSpotSaverServiceMock.Object,
+            Mock.Of<IReportRectificationService>(service => service.CheckPeriodAsync(It.IsAny<ProtocolDtoUpdate>()) == Task.FromResult(Error.SetSuccess()))
         );
     }
 

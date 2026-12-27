@@ -1,3 +1,4 @@
+using Laboratoire.UI.Utils;
 using Microsoft.AspNetCore.Mvc;
 
 using Laboratoire.Domain.Entity;
@@ -18,7 +19,8 @@ public class PropertyController
     IPropertyGetterByClientIdService propertyGetterByClientIdService,
     IPropertyGetterToDisplayService propertyGetterToDisplayService,
     IPropertyAdderService propertyAdderService,
-    IPropertyUpdatableService propertyUpdatableService
+    IPropertyUpdatableService propertyUpdatableService,
+    IReportRectificationService rectificationService
 )
 : ControllerBase
 {
@@ -73,6 +75,7 @@ public class PropertyController
             return BadRequest(ApiResponse<object>.Failure(ErrorMessage.BadRequestID, 400));
 
         var updateError = await propertyUpdatableService.UpdatePropertyAsync(property);
+        await rectificationService.RecordAsync(new() { PropertyId = propertyId }, User.GetUserId());
         if (updateError.IsNotSuccess())
             return StatusCode(updateError.StatusCode, ApiResponse<object>.Failure(updateError.Message!, updateError.StatusCode));
 

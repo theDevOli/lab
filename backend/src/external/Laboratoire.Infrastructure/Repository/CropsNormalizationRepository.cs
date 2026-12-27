@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 
 using Laboratoire.Infrastructure.DbContext;
@@ -10,6 +11,20 @@ namespace Laboratoire.Infrastructure.Repository;
 public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNormalizationRepository
 {
 #region SQL queries
+    private readonly string _addCropsSql =
+    """
+    INSERT INTO document.crop_protocol(crop_id, protocol_id, recommendation)
+    SELECT
+        crop_id,
+        protocol_id,
+        recommendation
+    FROM
+        jsonb_to_recordset(@LinksParameter::JSONB) AS link(
+            crop_id INT,
+            protocol_id TEXT,
+            recommendation JSONB
+        );
+    """;
     private readonly string _deleteCropSql =
     $"""
     DELETE FROM 
@@ -21,7 +36,8 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
     $"""
     SELECT
         crop_id AS {nameof(CropsNormalization.CropId)},
-        protocol_id AS {nameof(CropsNormalization.ProtocolId)}
+        protocol_id AS {nameof(CropsNormalization.ProtocolId)},
+        recommendation AS {nameof(CropsNormalization.Recommendation)}
     FROM 
         document.crop_protocol;
     """;
@@ -29,7 +45,8 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
     $"""
     SELECT
         cp.crop_id AS {nameof(CropsNormalization.CropId)},
-        cp.protocol_id AS {nameof(CropsNormalization.ProtocolId)}
+        cp.protocol_id AS {nameof(CropsNormalization.ProtocolId)},
+        cp.recommendation AS {nameof(CropsNormalization.Recommendation)}
     FROM 
         document.crop_protocol AS cp
     INNER JOIN 
@@ -50,9 +67,16 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
     #endregion
     public async Task<bool> AddCropsAsync(IEnumerable<CropsNormalization> cropsNormalization)
     {
-        var (sql, parameters) = Utils.Utils.BulkSqlStatement(cropsNormalization, "crop_protocol", "document");
+        var links = cropsNormalization.Select(link => new
+        {
+            crop_id = link.CropId,
+            protocol_id = link.ProtocolId,
+            recommendation = link.Recommendation
+        });
+        DynamicParameters parameters = new();
+        parameters.Add("@LinksParameter", JsonSerializer.Serialize(links), DbType.String);
 
-        return await dapper.ExecuteSqlAsync(sql, parameters);
+        return await dapper.ExecuteSqlAsync(_addCropsSql, parameters);
     }
     public async Task<bool> IsThereNoneCropsAsync(string? protocolId)
     {
@@ -69,12 +93,27 @@ public sealed class CropsNormalizationRepository(DataContext dapper) : ICropsNor
         return await dapper.ExecuteSqlAsync(_deleteCropSql, parameters);
     }
     public async Task<IEnumerable<CropsNormalization>> GetAllCropsAsync()
-    => await dapper.LoadDataAsync<CropsNormalization>(_getAllCropsSql);
+    => (await dapper.LoadDataAsync<Row>(_getAllCropsSql)).Select(row => row.ToEntity()).ToList();
     public async Task<IEnumerable<CropsNormalization>?> GetCropByReportIdAsync(Guid? reportId)
     {
         DynamicParameters parameters = new DynamicParameters();
         parameters.Add("@ReportIdParameter", reportId, DbType.Guid);
 
-        return await dapper.LoadDataAsync<CropsNormalization>(_getCropsByReportIdSql, parameters);
+        return (await dapper.LoadDataAsync<Row>(_getCropsByReportIdSql, parameters)).Select(row => row.ToEntity()).ToList();
+    }
+
+    private sealed class Row
+    {
+        public int? CropId { get; set; }
+        public string? ProtocolId { get; set; }
+        public string? Recommendation { get; set; }
+
+        public CropsNormalization ToEntity()
+        => new()
+        {
+            CropId = CropId,
+            ProtocolId = ProtocolId,
+            Recommendation = Recommendation is null ? null : JsonSerializer.Deserialize<CropRecommendation>(Recommendation)
+        };
     }
 }

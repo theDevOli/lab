@@ -33,7 +33,8 @@ public class ClientControllerTests
             _mockClientGetterByTaxIdService.Object,
             _mockClientGetterByLikeTaxIdService.Object,
             _mockClientAdderService.Object,
-            _mockClientUpdatableService.Object
+            _mockClientUpdatableService.Object,
+            Mock.Of<IReportRectificationService>()
         );
     }
 

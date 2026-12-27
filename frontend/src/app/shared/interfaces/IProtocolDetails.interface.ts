@@ -1,3 +1,5 @@
+import { IRecommendation } from './IRecommendation.interface';
+
 import { IDetails } from './IDetails.interface';
 
 export interface IProtocolDetails extends IDetails {
@@ -31,6 +33,7 @@ export interface IProtocolDetails extends IDetails {
     reportDate: string;
     results: object[];
     crops?: number[];
+    recommendations?: IRecommendation[] | null;
     catalogId: number;
     clientId: number;
     propertyId: number;

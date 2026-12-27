@@ -1,3 +1,4 @@
+import { IRecommendation } from '../interfaces/IRecommendation.interface';
 import { IResult } from '../interfaces/IResult.interface';
 
 export interface IProtocolPut {
@@ -9,6 +10,7 @@ export interface IProtocolPut {
   catalogId: number;
   clientId: number;
   crops: number[] | null;
+  recommendations: IRecommendation[] | null;
   entryDate: string;
   isCollectedByClient: boolean;
   partnerId: string;

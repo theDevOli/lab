@@ -1,6 +1,12 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 
 import { HttpService } from '../../../core/services/http.service';
 import { LoaderService } from '../../../core/services/loader.service';
@@ -10,6 +16,8 @@ import { NotificationsService } from '../../../core/services/notifications.servi
 
 import { Utils } from '../../../shared/Utils/Utils';
 import { IProtocolResults } from '../../../shared/Utils/ResultsCsv';
+import { IRectification } from '../../../shared/api-contracts/IRectification.interface';
+import { IRecommendation } from '../../../shared/interfaces/IRecommendation.interface';
 import { IResult } from '../../../shared/interfaces/IResult.interface';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
@@ -99,6 +107,7 @@ export class ProtocolService implements IService {
             stateId: data.stateId,
             stateCode: data.stateCode,
             crops: data.crops,
+            recommendations: data.recommendations ?? [],
             cashFlowId: data.cashFlowId,
             transactionId: data.transactionId,
           },
@@ -143,7 +152,39 @@ export class ProtocolService implements IService {
       propertyId: new FormControl('', Validators.required),
       partnerId: new FormControl(''),
       crops: new FormControl([]),
+      recommendations: new FormControl<IRecommendation[]>(
+        [],
+        this.validateRecommendations
+      ),
     });
+  }
+
+  // As mesmas regras da API, para apontar o erro antes de salvar.
+  private validateRecommendations({
+    value,
+  }: AbstractControl<IRecommendation[] | null>): ValidationErrors | null {
+    for (const item of value ?? [])
+      for (const [stage, npk] of [
+        ['plantio', item.base],
+        ['cobertura', item.cover],
+      ] as const) {
+        if (!npk) continue;
+        const { formulation, quantityInHa, quantityInTarefa } = npk;
+        const message =
+          formulation !== null && !/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(formulation)
+            ? 'escreva a fórmula NPK como 04-14-08.'
+            : (quantityInHa ?? 0) < 0 || (quantityInTarefa ?? 0) < 0
+            ? 'a correção não pode ser negativa.'
+            : formulation !== null &&
+              Number(formulation.split('-')[0]) === 0 &&
+              quantityInHa === null &&
+              quantityInTarefa === null
+            ? 'a fórmula não tem nitrogênio, então informe a correção.'
+            : null;
+        if (message)
+          return { message: `Insumos, adubação de ${stage}: ${message}` };
+      }
+    return null;
   }
 
   public setReactiveForm(parameters: IParameterGet[]): FormGroup<any> {
@@ -425,6 +466,9 @@ export class ProtocolService implements IService {
       catalogId: form.get('catalogId')?.value,
       clientId: form.get('clientId')?.value,
       crops: crops?.length > 0 ? crops : null,
+      recommendations: (
+        (form.get('recommendations')?.value as IRecommendation[]) ?? []
+      ).filter(({ cropId }) => crops?.includes(cropId)),
       entryDate: form.get('entryDate')?.value,
       isCollectedByClient: form.get('isCollectedByClient')?.value,
       partnerId: partnerId?.includes('*') ? null : partnerId,
@@ -478,10 +522,43 @@ export class ProtocolService implements IService {
       this.getEntities(year);
       return true;
     } catch (error) {
-      this._notificationService.setFetchErrorNotification();
+      const reason = this.getRefusalReason(error);
+      if (reason)
+        this._notificationService.openNotification(
+          new AppNotification(
+            new NotificationMessage('Não foi possível salvar', reason)
+          )
+        );
+      else this._notificationService.setFetchErrorNotification();
       return false;
     } finally {
       this._loaderService.setLoading();
+    }
+  }
+
+  private getRefusalReason(error: unknown): string | null {
+    return error instanceof HttpErrorResponse && error.status === 400
+      ? error.error?.error?.message ?? null
+      : null;
+  }
+
+  // Em 2027 ainda se corrigem protocolos de 2024; os de 2023 já não.
+  public isPeriodClosed(protocolId: string, today = new Date()): boolean {
+    return Number(protocolId.split('/')[1]) < today.getFullYear() - 3;
+  }
+
+  // Nulo quando não foi possível carregar.
+  public async getRectifications(
+    reportId: string
+  ): Promise<IRectification[] | null> {
+    try {
+      const response = await this._httpService.makeRequestAsync<IRectification[]>(
+        'GET',
+        `${Constants.REPORT_END_POINT}/${reportId}/Rectifications`
+      );
+      return response?.data ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -503,11 +580,7 @@ export class ProtocolService implements IService {
       this.getEntities(year);
       return null;
     } catch (error) {
-      const reason =
-        error instanceof HttpErrorResponse && error.status === 400
-          ? error.error?.error?.message
-          : null;
-      return reason ?? ErrorMessage.fetchError.title;
+      return this.getRefusalReason(error) ?? ErrorMessage.fetchError.title;
     } finally {
       this._loaderService.setLoading();
     }

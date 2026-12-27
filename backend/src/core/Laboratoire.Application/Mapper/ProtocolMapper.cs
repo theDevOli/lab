@@ -82,6 +82,11 @@ public static class ProtocolMapper
                 .Select(result => JsonSerializer.Deserialize<ReportResult>(result))
                 .ToArray()!,
                 Crops = crop?.ToArray(),
+                Recommendations = cropsNormalization?
+                    .Where(crop => crop.ProtocolId == d.ProtocolId)
+                    .Select(crop => crop.Recommendation)
+                    .OfType<CropRecommendation>()
+                    .ToArray(),
             };
         });
     }

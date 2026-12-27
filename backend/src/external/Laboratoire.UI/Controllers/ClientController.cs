@@ -1,3 +1,4 @@
+using Laboratoire.UI.Utils;
 using Microsoft.AspNetCore.Mvc;
 
 using Laboratoire.Domain.Entity;
@@ -19,7 +20,8 @@ public class ClientController
     IClientGetterByTaxIdService clientGetterByTaxIdService,
     IClientGetterByLikeTaxIdService clientGetterByLikeTaxIdService,
     IClientAdderService clientAdderService,
-    IClientUpdatableService clientUpdatableService
+    IClientUpdatableService clientUpdatableService,
+    IReportRectificationService rectificationService
 )
 : ControllerBase
 {
@@ -74,6 +76,7 @@ public class ClientController
             return BadRequest(ApiResponse<object>.Failure(ErrorMessage.BadRequestID, 400));
 
         var updateError = await clientUpdatableService.UpdateClientAsync(client);
+        await rectificationService.RecordAsync(new() { ClientId = clientId }, User.GetUserId());
 
         if (updateError.IsNotSuccess())
             return StatusCode(updateError.StatusCode, ApiResponse<object>.Failure(updateError.Message!, updateError.StatusCode));

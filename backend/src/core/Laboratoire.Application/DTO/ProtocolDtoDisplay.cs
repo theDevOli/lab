@@ -51,4 +51,5 @@ public sealed class ProtocolDtoDisplay
     [Required]
     public string? ReportType { get; set; }
     public int?[]? Crops { get; set; }
+    public CropRecommendation[]? Recommendations { get; set; }
 }

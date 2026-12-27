@@ -1,3 +1,5 @@
+import { IRecommendation } from '../interfaces/IRecommendation.interface';
+
 export interface IDisplayProtocolGet {
   protocolId: string;
   cashFlowId: number;
@@ -24,6 +26,7 @@ export interface IDisplayProtocolGet {
   reportId: string;
   results: object[];
   crops?: number[];
+  recommendations?: IRecommendation[] | null;
   clientId: number;
   propertyId: number;
   transactionId: number;

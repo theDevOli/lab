@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Laboratoire.Application.DTO;
 using Laboratoire.Domain.Entity;
 
@@ -6,6 +7,15 @@ namespace Laboratoire.Application.Mapper;
 
 public static class ReportMapper
 {
+    // Uma conta sem dados suficientes pode dar infinito, que o JSON comum recusa.
+    public static readonly JsonSerializerOptions SnapshotOptions = new()
+    {
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+    };
+
+    public static Rectification[] ToRectifications(this string? json)
+    => json is null ? [] : JsonSerializer.Deserialize<Rectification[]>(json) ?? [];
+
     public static Report ToReport(this ReportDtoAdd dto)
     => new Report()
     {
@@ -68,6 +78,8 @@ public static class ReportMapper
                 .Select(legend => JsonSerializer.Deserialize<Legend>(legend))
                 .ToArray()!,
             IsCollectedByClient = dto?.IsCollectedByClient,
+            Snapshot = dto?.Snapshot is null ? null : JsonSerializer.Deserialize<ReportSnapshot>(dto.Snapshot, SnapshotOptions),
+            Rectifications = dto?.Rectifications.ToRectifications() ?? [],
             QRCode = default,
             Suggestions = default
         };

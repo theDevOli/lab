@@ -25,6 +25,13 @@ public class ProtocolUpdatableService
     {
         logger.LogInformation("Starting update process for protocol ID: {ProtocolId}", protocolDto.ProtocolId);
 
+        var problem = protocolDto.Recommendations?.Select(item => item.FindProblem()).FirstOrDefault(text => text is not null);
+        if (problem is not null)
+        {
+            logger.LogWarning("Protocol {ProtocolId} refused: {Problem}", protocolDto.ProtocolId, problem);
+            return Error.SetError(problem, 400);
+        }
+
         var protocol = protocolDto.ToProtocol();
 
         var tasks = new List<Task<Error>>();
@@ -80,7 +87,7 @@ public class ProtocolUpdatableService
             tasks.Add(cashFlowUpdatableService.UpdateCashFlowAsync(cashFlow));
         }
 
-        var cropsNormalization = protocol.LinkCrops(protocolDto.Crops);
+        var cropsNormalization = protocol.LinkCrops(protocolDto.Crops, protocolDto.Recommendations);
         logger.LogInformation("Scheduling crops normalization addition.");
         tasks.Add(cropsNormalizationAdderService.AddCropsAsync(cropsNormalization, protocol.ProtocolId!));
 
