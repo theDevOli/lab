@@ -2,6 +2,9 @@ import { environment } from '../../../environments/environment';
 
 export class Constants {
   static readonly TOAST_DURATION: number = 5000;
+  // Metade da duração do token, que a API emite para 60 minutos.
+  static readonly RENEW_SESSION_BEFORE: number = 30 * 60 * 1000;
+  static readonly RENEW_SESSION_INTERVAL: number = 60 * 1000;
   static readonly URL_BASE: string = environment.apiUrl;
 
   static readonly AUTHENTICATION_END_POINT: string = `${this.URL_BASE}/v1/api/User/Authentication`;

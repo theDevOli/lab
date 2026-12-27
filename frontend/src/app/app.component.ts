@@ -6,6 +6,7 @@ import { LoaderComponent } from './core/shell/loader/loader.component';
 import { FooterComponent } from './core/shell/footer/footer.component';
 import { HeaderComponent } from './core/shell/header/header.component';
 import { AuthenticationService } from './core/services/authentication.service';
+import { SessionRenewalService } from './core/services/session-renewal.service';
 import { ToastComponent } from './core/shell/toast/toast.component';
 
 @Component({
@@ -29,6 +30,8 @@ export class AppComponent {
   public isLogin: boolean = false;
 
   constructor(private loaderService: LoaderService) {
+    inject(SessionRenewalService).start();
+
     effect(() => {
       this.isLoading = this.loaderService.loading();
       this.isLogin = this._authenticationService.auth().isLogin;

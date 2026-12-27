@@ -159,6 +159,34 @@ export class AuthenticationService {
     }
   }
 
+  public isTokenNearExpiry(): boolean {
+    try {
+      const decodedToken = this.getDecodedToken();
+      if (!decodedToken) return false;
+
+      const remaining = decodedToken.exp * 1000 - Date.now();
+      return remaining < Constants.RENEW_SESSION_BEFORE;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // Roda em segundo plano: uma falha de rede não interrompe quem está usando.
+  public async renewSession(): Promise<void> {
+    const current = this.getToken();
+
+    try {
+      const response = await this.refreshToken();
+      const renewed = response?.data?.token;
+
+      // A pessoa pode ter saído enquanto a resposta não chegava.
+      if (renewed && this.getToken() === current) this.setToken(renewed);
+    } catch (error: any) {
+      if (error.status === 401 && this.getToken() === current)
+        this.expireSession();
+    }
+  }
+
   public async refreshToken(): Promise<ApiResponse<IAuthGet> | null> {
     const token = this.getToken();
     const data = { refreshToken: token };
