@@ -37,7 +37,7 @@ Laboratoire is a full-stack web application designed for managing laboratory ope
 ## 🚀 Features
 
 * **Frontend**: Angular-based user interface with responsive design
-* **Backend**: .NET 8.0 API with Entity Framework Core
+* **Backend**: .NET 10.0 API with Entity Framework Core
 * **Database**: PostgreSQL with advanced data modeling
 * **Development**: Hot reload support for both frontend and backend
 * **Environment Configuration**: Multi-environment support (Development/Production)
@@ -49,7 +49,7 @@ laboratoire/
 ├── backend/
 │   └── src/
 │       └── external/
-│           └── Laboratoire.UI/ # .NET 8.0 Backend API
+│           └── Laboratoire.UI/ # .NET 10.0 Backend API
 ├── frontend/
 │   └── laboratoire/ # Angular Frontend Application
 ├── .gitignore # Comprehensive ignore rules
@@ -58,7 +58,7 @@ laboratoire/
 
 ## 🛠️ Prerequisites
 
-* **.NET 8.0 SDK**
+* **.NET 10.0 SDK**
 * **Node.js** (v18 or higher)
 * **Angular CLI** (v18 or higher)
 * **PostgreSQL** (14.18 or higher)
