@@ -255,8 +255,9 @@ public class TableOutput
     private static string GetTypeClassification(IEnumerable<ReportResult>? results, IEnumerable<Parameter?>? parameters)
     {
         var argila = GetResult("argila", results, parameters) ?? 0;
+        var areia = GetResult("areia", results, parameters) ?? 0;
 
-        if (argila <= 15)
+        if (argila <= 15 || (areia-argila) >= 50)
             return "Tipo 1";
 
         if (argila <= 35)
