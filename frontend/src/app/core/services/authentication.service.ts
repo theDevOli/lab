@@ -198,6 +198,11 @@ export class AuthenticationService {
     return response;
   }
 
+  public hasRole(...roles: string[]): boolean {
+    const role = this.getDecodedToken()?.role;
+    return !!role && roles.includes(role);
+  }
+
   private getDecodedToken(): IToken | null {
     const token = this.getToken();
     if (!token) return null;

@@ -51,6 +51,7 @@ public class ParameterController
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> AddParameterAsync([FromBody] ParameterDtoAdd parameterDto)
     {
         var addError = await parameterAdderService.AddParameterAsync(parameterDto);
@@ -61,6 +62,7 @@ public class ParameterController
     }
 
     [HttpPut("{parameterId}")]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> UpdateParameterAsync([FromRoute] int parameterId, [FromBody] Parameter parameter)
     {
         if (parameterId != parameter.ParameterId)

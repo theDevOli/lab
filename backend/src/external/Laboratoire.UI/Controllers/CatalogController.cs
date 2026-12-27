@@ -39,6 +39,7 @@ public class CatalogController
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> AddCatalogAsync([FromBody] CatalogDtoAdd dto)
     {
         var addError = await catalogAdderService.AddCatalogAsync(dto);
@@ -49,6 +50,7 @@ public class CatalogController
     }
 
     [HttpPut("{catalogId}")]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> UpdateCatalogsAsync([FromRoute] int catalogId, [FromBody] Catalog catalog)
     {
         if (catalogId != catalog.CatalogId)

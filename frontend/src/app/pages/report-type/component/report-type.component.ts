@@ -20,8 +20,8 @@ export class ReportTypeComponent implements OnInit {
   public header = this._reportTypeService.getHeader();
   public title = 'Tipos de Laudo';
   public newRecord = 'Novo Tipo de Laudo';
-  // Quem lança protocolos também cadastra os tipos de laudo.
-  public permission = inject(AuthenticationService).auth().permission?.protocol;
+  // A recepção só consulta; a API recusa a gravação dos outros perfis.
+  public permission = inject(AuthenticationService).hasRole('admin', 'químico');
   // A janela própria guarda e envia o formulário no lugar da tabela.
   public form = new FormGroup({});
   public noSubmit = () => {};

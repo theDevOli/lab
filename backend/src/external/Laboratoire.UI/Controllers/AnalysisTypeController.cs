@@ -33,6 +33,7 @@ public class AnalysisTypeController
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> AddAsync([FromBody] AnalysisTypeDtoSave dto)
     {
         var error = await saverService.AddAsync(dto);
@@ -43,6 +44,7 @@ public class AnalysisTypeController
     }
 
     [HttpPut("{catalogId}")]
+    [Authorize(Roles = "admin,químico")]
     public async Task<IActionResult> UpdateAsync([FromRoute] int catalogId, [FromBody] AnalysisTypeDtoSave dto)
     {
         var error = await saverService.UpdateAsync(catalogId, dto);
