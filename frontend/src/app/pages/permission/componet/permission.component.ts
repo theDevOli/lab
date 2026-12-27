@@ -37,13 +37,13 @@ export class PermissionComponent implements IComponent, OnInit {
     this._permissionService.getEntities();
   }
 
-  onSubmitForm = (submitForm: ISubmitForm): void => {
+  onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const body = this._permissionService.getRequestBody(
       this._method,
       submitForm
     );
 
-    this._permissionService.makeEntityUpsertRequest(this._method, body);
+    return this._permissionService.makeEntityUpsertRequest(this._method, body);
   };
 
   onSetForm(formData: ISetForm): void {

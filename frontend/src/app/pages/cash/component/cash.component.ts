@@ -68,23 +68,27 @@ export class CashComponent implements IComponent, OnInit {
   }
 
   ngOnInit(): void {
+    const user = this._authenticationService.auth().user;
+
+    // Sem isso, abrir o Caixa direto deixa os tipos de transação vazios.
+    if (user?.partnerId === null && user?.clientId === null)
+      this._globalDataService.cacheData();
+
     this._cashService.disableEnableControls(this.form);
     this._cashService.setValidatorOnChange(this.form);
   }
 
-  public onSubmitForm = async (submitForm: ISubmitForm): Promise<void> => {
+  public onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     if (submitForm.form.get('toAddProtocol')?.value) {
       const body = this._cashService.getProtocolBodyRequest(submitForm);
-      this._cashService.makeProtocolRequest(body);
-      return;
+      return this._cashService.makeProtocolRequest(body);
     }
 
-    console.log(submitForm);
     const cashFlowId: number | null =
       submitForm.data?.details?.cashFlowId || null;
     const body = this._cashService.getRequestBody(submitForm);
 
-    await this._cashService.makeEntityUpsertRequest(
+    return this._cashService.makeEntityUpsertRequest(
       this._method,
       body,
       cashFlowId

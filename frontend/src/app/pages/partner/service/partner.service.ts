@@ -2,6 +2,8 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { Utils } from '../../../shared/Utils/Utils';
+import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
+import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
@@ -143,7 +145,7 @@ export class PartnerService implements IService {
     method: 'PUT' | 'POST',
     data: IPartnerUpsert,
     partnerId:string
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const url =
@@ -152,12 +154,17 @@ export class PartnerService implements IService {
           : `${Constants.PARTNER_END_POINT}/${partnerId}`;
       const res = await this._httpService.makeRequestAsync(method, url, data);
 
-      if (!res || res.error) return;
+      if (!res || res.error) return false;
 
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
       this.getEntities();
       this._globalDataService.cacheData();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

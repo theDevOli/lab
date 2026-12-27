@@ -4,23 +4,29 @@ img {
   margin-bottom: 0.5rem;
 }
 
+// Acima do modal (1055), para o carregamento aparecer também durante a edição.
 .loader-container {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  z-index: 1000;
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.45);
+  animation: appear 0.2s 0.15s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .loader {
   width: 60px;
   aspect-ratio: 4;
-  background: radial-gradient(circle closest-side, var(--secondary) 90%, #0000)
+  background: radial-gradient(circle closest-side, var(--primary) 90%, #0000)
     0 / calc(100% / 3) 100% space;
   clip-path: inset(0 100% 0 0);
   animation: l1 1s steps(4) infinite;

@@ -5,8 +5,10 @@ export interface IProtocolDetails extends IDetails {
   clientName: string;
   clientTaxId: string;
   fullLocation: string;
+  entryDate: string;
   partnerName: string | null;
   isPaid: 'Sim' | 'Não' | string;
+  reportStatus: 'Pronto' | 'Pendente';
   // reportType: string;
   details: {
     totalPaid: number | null;

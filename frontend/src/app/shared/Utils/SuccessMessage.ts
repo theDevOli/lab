@@ -1,6 +1,10 @@
 import { NotificationMessage } from '../models/NotificationMessage.model';
 
 export class SuccessMessage {
+  public static saved = new NotificationMessage(
+    'Operação Concluída!',
+    'Os dados foram salvos com sucesso.'
+  );
   public static protocolAdded = new NotificationMessage(
     'Operação Concluída!',
     'O Protocolo foi adicionado com sucesso.'
@@ -31,6 +35,6 @@ export class SuccessMessage {
   );
   public static protocolSpotSaver = new NotificationMessage(
     'Operação Concluída!',
-    'Vagas cadastratas com sucesso!'
+    'Vagas cadastradas com sucesso!'
   );
 }

@@ -1,0 +1,103 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { FormControl, FormGroup } from '@angular/forms';
+
+import { TableComponent } from './table.component';
+
+describe('TableComponent', () => {
+  const client = (clientName: string, clientTaxId: string) => ({
+    clientName,
+    clientTaxId,
+    details: { clientId: clientName },
+  });
+
+  // O Bootstrap entra pelo angular.json só no build, não nos testes.
+  beforeEach(() => {
+    (window as any).bootstrap = {
+      Modal: class {
+        hide() {}
+        dispose() {}
+      },
+    };
+  });
+
+  function setup(onSubmitForm: Function = async () => true) {
+    TestBed.configureTestingModule({
+      imports: [TableComponent],
+      providers: [provideHttpClient()],
+    });
+    const fixture = TestBed.createComponent(TableComponent);
+    const inputs = {
+      header: ['Nome', 'CPF/CNPJ'],
+      datum: [
+        client('José Andrade', '111.222.333-01'),
+        client('Maria Santos', '999.888.777-66'),
+      ],
+      actions: [],
+      title: 'Clientes',
+      newRecord: 'Novo Cliente',
+      modalForm: [],
+      form: new FormGroup({ clientName: new FormControl('') }),
+      onSubmitForm,
+      permission: true,
+    };
+    for (const [key, value] of Object.entries(inputs))
+      fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const search = (fixture: ReturnType<typeof setup>, value: string) => {
+    const input = fixture.nativeElement.querySelector('.search');
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+
+  const names = (fixture: ReturnType<typeof setup>) =>
+    fixture.componentInstance.paginatedDatum.map((data) => data.clientName);
+
+  it('encontra CPF sem pontuação e nome sem acento', () => {
+    const fixture = setup();
+
+    search(fixture, '11122233301');
+    expect(names(fixture)).toEqual(['José Andrade']);
+
+    search(fixture, 'jose');
+    expect(names(fixture)).toEqual(['José Andrade']);
+  });
+
+  it('não procura nos dados que não aparecem na tela', () => {
+    const fixture = setup();
+
+    search(fixture, 'object');
+
+    expect(names(fixture)).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('Nada encontrado');
+  });
+
+  it('mostra os dados novos mesmo com uma busca ativa', () => {
+    const fixture = setup();
+    search(fixture, '111.222');
+
+    fixture.componentRef.setInput('datum', [
+      client('José Atualizado', '111.222.333-01'),
+    ]);
+    fixture.detectChanges();
+
+    expect(names(fixture)).toEqual(['José Atualizado']);
+  });
+
+  it('só fecha o modal quando o registro foi salvo', async () => {
+    let saved = false;
+    const { componentInstance: table } = setup(async () => saved);
+    const close = spyOn(table.modal, 'close');
+
+    await table.onModalSave(table.form());
+    expect(close).not.toHaveBeenCalled();
+
+    saved = true;
+    await table.onModalSave(table.form());
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+});

@@ -49,7 +49,7 @@ export class AuthenticationService {
       this._router.navigate(['/home']);
     } catch (error: any) {
       const message =
-        error.status === 500
+        error.status === 0 || error.status >= 500
           ? ErrorMessage.fetchError
           : error.status === 403
           ? ErrorMessage.inactive
@@ -160,7 +160,6 @@ export class AuthenticationService {
       Constants.REFRESH_END_POINT,
       data
     );
-    console.log('Refresh Token Response:', response);
     return response;
   }
 

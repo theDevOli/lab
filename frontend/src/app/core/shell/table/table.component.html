@@ -1,204 +1,138 @@
-<div class="container-fluid m-1">
-  <div class="row align-items-center mb-2 header">
-    <div
-      class="col-sm-7 d-flex"
-      [class.justify-content-evenly]="title() === 'Caixa'"
-    >
-      <h2 class="text-primary">{{ title() }}</h2>
-      @if(title()==='Caixa') {
+<section class="page">
+  <header class="toolbar">
+    <h2 class="title">{{ title() }}</h2>
 
-      <div class="month-selector" (click)="onSetMonth($event)">
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 0"
-        >
-          Jan
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 1"
-        >
-          Fev
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 2"
-        >
-          Mar
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 3"
-        >
-          Abr
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 4"
-        >
-          Mai
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 5"
-        >
-          Jun
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 6"
-        >
-          Jul
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 7"
-        >
-          Ago
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 8"
-        >
-          Set</span
-        >
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 9"
-        >
-          Out
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 10"
-        >
-          Nov
-        </span>
-        <span
-          class="btn btn-sm btn-outline-primary p-1 ms-1"
-          [class.active]="month() === 11"
-        >
-          Dez
-        </span>
-      </div>
-      <div class="filters ml-1">
-        <div class="total-amount">
-          <h6>
-            Total:<span class="total-amount">{{ totalAmount }}</span>
-          </h6>
-        </div>
-        <div class="cash-flow-filter">
-          <select (change)="onChangeCashFlowFilter($event)">
-            <option value="all">Entrada e Saida</option>
-            <option value="in">Entrada</option>
-            <option value="out">Saida</option>
-          </select>
-        </div>
-        <div class="transaction-filter">
-          <select (change)="onChangTransactionFilter($event)">
-            @for( transaction of transactions;track transaction.nameId){
-            <option [value]="transaction.value">{{ transaction.label }}</option>
-            }
-          </select>
-        </div>
-      </div>
-
-      } @if(title()==='Protocolo'&&permission()){
-      <div class="col-sm-5 d-flex justify-content-end mx-3">
-        <input
-          type="number"
-          class="form-control input-spot"
-          id="quantity"
-          min="1"
-          #quantity
-        />
-        <button
-          class="btn btn-primary btn-spot mx-1"
-          (click)="addProtocolSpot()"
-        >
-          <i class="fa-solid fa-plus"></i><span>Vagas</span>
-        </button>
-      </div>
-      }
-    </div>
-    <div class="col-sm-5 d-flex justify-content-end">
-      @if(newRecord()&&permission()){
+    @if(title()==='Caixa') {
+    <div class="month-selector" role="group" aria-label="Mês">
+      @for(name of months;track name){
       <button
-        class="btn btn-primary me-2"
-        data-bs-toggle="modal"
-        data-bs-target="#modal"
-        (click)="onAddData()"
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        [class.active]="month() === $index"
+        [attr.aria-pressed]="month() === $index"
+        (click)="onSetMonth(name)"
       >
-        <i class="bi bi-plus-circle"></i> {{ newRecord() }}
+        {{ name }}
       </button>
       }
+    </div>
+    <div class="filters">
+      <select
+        class="form-select form-select-sm"
+        aria-label="Entradas e saídas"
+        (change)="onChangeCashFlowFilter($event)"
+      >
+        @for(option of cashFlowOptions;track option.value){
+        <option
+          [value]="option.value"
+          [selected]="option.value === cashFlowFilter()"
+        >
+          {{ option.label }}
+        </option>
+        }
+      </select>
+      <select
+        class="form-select form-select-sm"
+        aria-label="Tipo de transação"
+        (change)="onChangTransactionFilter($event)"
+      >
+        @for( transaction of transactions();track transaction.value){
+        <option
+          [value]="transaction.value"
+          [selected]="transaction.value === transactionFilter()"
+        >
+          {{ transaction.label }}
+        </option>
+        }
+      </select>
+      <p class="total-amount">Total: {{ totalAmount }}</p>
+    </div>
+    } @if(title()==='Protocolo'&&permission()){
+    <form class="spots" (submit)="addProtocolSpot($event)">
+      <label for="quantity">Reservar vagas</label>
+      <input
+        type="number"
+        class="form-control form-control-sm"
+        id="quantity"
+        min="1"
+        step="1"
+        placeholder="Qtd."
+        required
+        #quantity
+      />
+      <button type="submit" class="btn btn-sm btn-primary">Reservar</button>
+    </form>
+    }
+
+    <div class="toolbar-end">
       <input
         (input)="onFilterSearch($event)"
         class="form-control search"
         type="search"
+        aria-label="Pesquisar"
         placeholder="Pesquisar..."
       />
+      @if(newRecord()&&permission()){
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="onAddData()"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>{{ newRecord() }}
+      </button>
+      }
     </div>
-  </div>
-  <div class="row">
-    @if(datum().length>0) {
-    <table class="table table-bordered table-hover table-responsive">
-      <thead class="sticky-header">
+  </header>
+
+  <div class="table-area">
+    @if(filteredDatum.length>0) {
+    <table class="table table-hover">
+      <thead>
         <tr>
           @for(tableName of header();track tableName){
           <th scope="col">{{ tableName }}</th>
           } @if(permission()|| actions().length>0){
-          <th>Ação</th>
+          <th scope="col">Ações</th>
           }
         </tr>
       </thead>
       <tbody>
         @for(data of paginatedDatum;track $index){
         <tr>
-          @for(d of toArray(data);track $index){ @if(isObject(d)){
-          <td>{{ d }}</td>
-          } } @if(permission() || actions().length>0){
-          <td>
-            <div class="btn-group" role="group">
-              <button
-                type="button"
-                class="btn btn-primary dropdown-toggle"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-              >
-                Ação
-              </button>
-              <ul class="dropdown-menu">
-                @if(permission()){
-                <li>
-                  <a
-                    (click)="onEditData(data)"
-                    class="dropdown-item"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modal"
-                    >Editar</a
-                  >
-                </li>
-                }
-                <!-- @if(actions.length>0){ -->
-                @for(action of actions();track $index){
-                <li>
-                  <a
-                    class="dropdown-item"
-                    (click)="action.func(data)"
-                    [class]="{
-                      'disabled-link':
-                        action.validator !== null &&
-                        data.details[action.validator] === null
-                    }"
-                  >
-                    {{ action.buttonName }}
-                  </a>
-                </li>
-                }
-                <!-- } -->
-              </ul>
-            </div>
+          @for(cell of getCells(data);track cell.key){
+          <td [attr.data-label]="header()[$index]" [class.text-nowrap]="cell.key === 'clientTaxId'">
+            @if(cell.badge){
+            <span class="status" [class]="cell.badge">{{ cell.value }}</span>
+            } @else { {{ cell.value }} }
+          </td>
+          } @if(permission() || actions().length>0){
+          <td class="actions">
+            @if(permission()){
+            <button
+              type="button"
+              class="btn btn-sm btn-primary"
+              (click)="onEditData(data)"
+            >
+              Editar
+            </button>
+            @if(title()==='Protocolo'){
+            <button
+              type="button"
+              class="btn btn-sm btn-row"
+              (click)="onEditData(data, 'cashFlow')"
+            >
+              Pagamento
+            </button>
+            } } @for(action of actions();track $index){
+            <button
+              type="button"
+              class="btn btn-sm btn-row"
+              [disabled]="isActionDisabled(action, data)"
+              (click)="action.func(data)"
+            >
+              {{ action.buttonName }}
+            </button>
+            }
           </td>
           }
         </tr>
@@ -206,17 +140,29 @@
       </tbody>
     </table>
     } @else {
-    <h1 class="no-data">Sem dados no banco de dados</h1>
+    <div class="no-data">
+      @if(searchTerm){
+      <p class="no-data-title">Nada encontrado para "{{ searchTerm }}"</p>
+      <p>Confira a grafia ou limpe a pesquisa para ver todos os registros.</p>
+      } @else {
+      <p class="no-data-title">Nenhum registro por aqui</p>
+      @if(title()==='Caixa'||title()==='Protocolo'){
+      <p>Tente outro período no topo da tela.</p>
+      } }
+    </div>
     }
   </div>
-</div>
-<app-pagination
-  [totalData]="filteredDatum"
-  (paginatedData)="onUpdatePagination($event)"
-/>
+
+  <app-pagination
+    [totalData]="filteredDatum"
+    (paginatedData)="onUpdatePagination($event)"
+  />
+</section>
 
 <app-modal
   [modalTitle]="title()"
+  [heading]="modalHeading"
+  [saving]="saving"
   [modalForm]="modalForm()"
   [formGroup]="form()"
   (formEmitter)="onModalSave($event)"

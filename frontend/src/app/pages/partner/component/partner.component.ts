@@ -38,12 +38,12 @@ export class PartnerComponent implements IComponent, OnInit {
     this._partnerService.controlFormatter(this.form);
   }
 
-  onSubmitForm = (submitForm: ISubmitForm): void => {
+  onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const {form,data} = submitForm;
     const body = this._partnerService.getRequestBody(form);
     const partnerId = data?.details?.partnerId || null;
 
-    this._partnerService.makeEntityUpsertRequest(this._method, body,partnerId);
+    return this._partnerService.makeEntityUpsertRequest(this._method, body,partnerId);
   };
 
   public onSetForm(formData: ISetForm): void {

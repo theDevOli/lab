@@ -41,7 +41,7 @@ export class ProtocolComponent implements IComponent, OnInit {
   public actions: IAction[] = [
     {
       validator: 'results',
-      buttonName: 'Relatório',
+      buttonName: 'Laudo',
       func: (data: IProtocolDetails) => {
         this._protocolService.getReport(data).then();
       },
@@ -76,10 +76,18 @@ export class ProtocolComponent implements IComponent, OnInit {
     else this._globalDataService.setYearOptions();
   }
 
-  onSubmitForm = async (submitForm: ISubmitForm): Promise<void> => {
+  onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
+    if (
+      this._protocolService.willEraseResults(submitForm) &&
+      !confirm(
+        'Trocar o tipo de laudo apaga os resultados já lançados neste protocolo. Deseja continuar?'
+      )
+    )
+      return false;
+
     const body = this._protocolService.getRequestBody(submitForm);
 
-    await this._protocolService.makeEntityUpdateRequest(body, this._year());
+    return this._protocolService.makeEntityUpdateRequest(body, this._year());
   };
 
   public async onSetForm(formData: ISetForm): Promise<void> {
@@ -93,8 +101,6 @@ export class ProtocolComponent implements IComponent, OnInit {
       data?.details?.clientId,
       data?.clientTaxId
     );
-    this.modalForm = this._protocolService.getPutModalForm();
-
     this.form = this._protocolService.setReactiveForm(parameters);
     this.modalForm =
       this._protocolService.setReportParametersInModalForm(parameters);
@@ -116,5 +122,9 @@ export class ProtocolComponent implements IComponent, OnInit {
     this._protocolService.setValidatorsOnChange(this.form, resultControlsNames);
 
     this.form.patchValue(toUpdateData);
+
+    this._protocolService.setPropertiesOnChange(this.form);
+    this._protocolService.setPriceOnChange(this.form);
+    this._protocolService.setPaymentValidators(this.form);
   }
 }

@@ -27,6 +27,7 @@ export class NotificationsService implements OnDestroy {
 
     this.toast.set(new AppNotification(notification, toastType, true));
     
+    if (this._timeout !== null) clearTimeout(this._timeout);
     this._timeout = setTimeout(() => {
       this.closeNotification();
     }, Constants.TOAST_DURATION);

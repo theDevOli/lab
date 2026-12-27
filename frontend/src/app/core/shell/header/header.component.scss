@@ -1,6 +1,20 @@
-nav {
-  padding: 1rem;
+// A barra é verde-clara nos dois temas, então o texto é sempre escuro.
+nav.navbar {
+  --bs-navbar-color: #14301c;
+  --bs-navbar-hover-color: #000;
+  --bs-navbar-active-color: #000;
+  --bs-navbar-toggler-border-color: #14301c;
+  padding: 0.35rem 1rem;
   z-index: 11;
+}
+
+.nav-link,
+.theme {
+  color: var(--bs-navbar-color);
+}
+
+.navbar-toggler-icon {
+  filter: brightness(0);
 }
 
 .active {
@@ -12,15 +26,19 @@ nav {
   cursor: pointer;
 }
 .user-info {
-  margin-right: 2.5rem;
+  list-style: none;
 }
 
 .logo {
-  max-width: 7rem;
+  height: 3.5rem;
 }
 
-.theme {
-  cursor: pointer;
+.dropdown-menu {
+  right: 0;
+}
+
+.navbar-nav .dropdown-menu {
+  right: auto;
 }
 
 .nav-item.dropdown:has(.dropdown-menu a.active) > a {

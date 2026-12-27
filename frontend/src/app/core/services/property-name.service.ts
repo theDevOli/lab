@@ -7,16 +7,20 @@ import { GlobalDataService } from './global-data.service';
 export class PropertyNameService {
   private _propertyNames: Record<string, string> = {
     //Protocol
-    propertyId: 'Propriedades',
+    propertyId: 'Propriedade',
     catalogId: 'Tipo de Laudo',
     entryDate: 'Data de Entrada',
+    protocolId: 'Protocolo',
     //Clients
     clientName: 'Nome do Cliente',
     clientTaxId: 'CPF/CNPJ',
     clientId: 'Cliente',
+    clientEmail: 'Email',
+    clientPhone: 'Contato',
     //Property
     city: 'Cidade',
     stateId: 'Estado',
+    postalCode: 'CEP',
     propertyName: 'Nome do Imóvel',
     //Cash
     description: 'Descrição',
@@ -40,7 +44,7 @@ export class PropertyNameService {
     property: 'Propriedades',
     cashFlow: 'Caixa',
     partner: 'Parceiros',
-    chemical: 'Reagentes Quimico',
+    chemical: 'Reagentes Químicos',
     //Change Password
     userPassword: 'Nova Senha',
     confirmPassword: 'Confirme a Senha',

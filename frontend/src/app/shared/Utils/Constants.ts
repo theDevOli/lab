@@ -1,7 +1,7 @@
 import { environment } from '../../../environments/environment';
 
 export class Constants {
-  static readonly TOAST_DURATION: number = 3000;
+  static readonly TOAST_DURATION: number = 5000;
   static readonly URL_BASE: string = environment.apiUrl;
 
   static readonly AUTHENTICATION_END_POINT: string = `${this.URL_BASE}/v1/api/User/Authentication`;

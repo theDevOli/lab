@@ -35,6 +35,7 @@ export class GlobalDataService {
   private _isChipDisabled = signal<boolean>(false);
   private _initChips = signal<{ label: string; value: number }[]>([]);
 
+  private _catalogPrices = signal<Record<number, number>>({});
   private _parameter = signal<IParameterGet[]>([]);
   private _partnerOptions = signal<IModalOptions[]>([]);
   private _catalogOptions = signal<IModalOptions[]>([]);
@@ -63,6 +64,10 @@ export class GlobalDataService {
   public clientOptions = this._clientOptions.asReadonly();
   public propertyOptions = this._propertyOptions.asReadonly();
   public roleOptions = this._roleOptions.asReadonly();
+
+  public getCatalogPrice(catalogId: number): number | null {
+    return this._catalogPrices()[catalogId] ?? null;
+  }
 
   public setYear(year: number) {
     this._year.set(year);
@@ -102,16 +107,14 @@ export class GlobalDataService {
     this._isChipDisabled.set(isChipDisabled);
   }
 
-  public setInitChips(values: number[]): void {
-    const tempItems = values?.map(
-      (value: number): { label: string; value: number } => {
-        const option = this._cropOptions().find(
-          (option) => option.value === value
-        );
-        return { label: option!.label, value: value };
-      }
-    );
-    this._initChips.set([...tempItems]);
+  public setInitChips(values: number[] | null | undefined): void {
+    const tempItems = (values ?? []).flatMap((value) => {
+      const option = this._cropOptions().find(
+        (option) => option.value === value
+      );
+      return option ? [{ label: option.label, value }] : [];
+    });
+    this._initChips.set(tempItems);
   }
 
   public async cacheData(): Promise<void> {
@@ -223,6 +226,14 @@ export class GlobalDataService {
         .filter((role) => Number(role.value) <= 3);
 
       this._catalogOptions.set([...tempCatalog]);
+      this._catalogPrices.set(
+        Object.fromEntries(
+          catalogResponse.data.map((catalog) => [
+            catalog.catalogId,
+            catalog.price,
+          ])
+        )
+      );
       this._cropOptions.set([...tempCrops]);
       this._partnerOptions.set([...tempPartner]);
       this._transactionOptions.set([...tempTransaction]);
@@ -259,9 +270,9 @@ export class GlobalDataService {
       if (!response || !response.data) return;
 
       this.setClientOptions(response);
-
-      this._loaderService.setLoading();
     } catch (error) {
+      console.error(error);
+    } finally {
       this._loaderService.setLoading();
     }
   }
@@ -278,9 +289,11 @@ export class GlobalDataService {
       if (!response) return;
 
       this.setPropertyOptions(response);
-
-      this._loaderService.setLoading();
     } catch (error) {
+      // Sem a lista nova, as propriedades antigas não podem continuar à mostra.
+      this._propertyOptions.set([]);
+      console.error(error);
+    } finally {
       this._loaderService.setLoading();
     }
   }

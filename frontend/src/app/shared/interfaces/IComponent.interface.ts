@@ -17,6 +17,7 @@ export interface IComponent {
   form: FormGroup<any>;
   permission: boolean | null | undefined;
   // ngOnInit(): void | Promise<void>;
-  onSubmitForm(submitForm: ISubmitForm): void | Promise<void>;
+  // Resolve com `false` quando nada foi salvo, para manter o modal aberto.
+  onSubmitForm(submitForm: ISubmitForm): Promise<boolean>;
   onSetForm(formData: ISetForm): void | Promise<void>;
 }

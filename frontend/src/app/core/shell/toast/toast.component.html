@@ -6,10 +6,15 @@
   'info':toast().toastType==='info',
 }"
   class="toast"
+  role="status"
 >
   <div class="header">
     <p class="title">{{ toast().notification.title }}</p>
-    <button class="close-btn" (click)="closeToast()">
+    <button
+      type="button"
+      class="close-btn"
+      aria-label="Fechar aviso"
+      (click)="closeToast()">
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>

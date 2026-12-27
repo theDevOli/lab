@@ -19,6 +19,7 @@ import { IPagination } from '../../../shared/interfaces/IPagination.interface';
 export class PaginationComponent implements OnChanges {
   public currentPage = signal(1);
   public totalPages = signal(0);
+  public quantities: (25 | 50 | 100)[] = [25, 50, 100];
   public dataPerPage: 25 | 50 | 100 = 25;
   public totalData = input.required<any[]>();
   public paginatedData = output<IPagination>();
@@ -28,8 +29,11 @@ export class PaginationComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     const totalData: any[] = changes['totalData']?.currentValue;
     if (totalData && totalData?.length === 0) {
+      this.currentPage.set(1);
+      this.totalPages.set(1);
       this.currentRecord = 0;
       this.lastRecord = 0;
+      this.paginatedData.emit({ startIndex: 0, endIndex: 0 });
       return;
     }
     this.updatePagination();
@@ -55,11 +59,8 @@ export class PaginationComponent implements OnChanges {
     this.updatePagination();
   }
 
-  public onToggleQuantity(event: Event): void {
-    const span = event.target as HTMLSpanElement;
-    if (!span.classList.contains('btn')) return;
-
-    this.dataPerPage = Number(span.innerHTML) as 25 | 50 | 100;
+  public onSetQuantity(quantity: 25 | 50 | 100): void {
+    this.dataPerPage = quantity;
     this.currentPage.set(1);
     this.updatePagination();
   }

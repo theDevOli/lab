@@ -1,6 +1,6 @@
 <header>
-  <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <img class="navbar-brand logo" src="labsolo.png" />
+  <nav class="navbar navbar-expand-lg bg-light">
+    <img class="navbar-brand logo" src="labsolo.png" alt="LabSolo" />
     @if(isLogin) {
     <button
       class="navbar-toggler"
@@ -9,7 +9,7 @@
       data-bs-target="#navbarSupportedContent"
       aria-controls="navbarSupportedContent"
       aria-expanded="false"
-      aria-label="Toggle navigation"
+      aria-label="Abrir menu"
     >
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -231,32 +231,37 @@
         }
       </ul>
 
-      <div class="d-flex justify-content-between">
-        <div class="theme mx-2" (click)="toggleTheme()">
+      <div class="d-flex justify-content-between align-items-center">
+        <button
+          type="button"
+          class="theme btn mx-2"
+          aria-label="Alternar tema claro e escuro"
+          (click)="toggleTheme()"
+        >
           @if(colorTheme==='dark'){
           <i
-            class="fa-solid fa-sun fa-2x"
-            ngbTooltip="Escuro"
+            class="fa-solid fa-sun fa-lg"
+            ngbTooltip="Usar tema claro"
             placement="top"
           ></i>
           } @if(colorTheme==='light'){
           <i
-            class="fa-solid fa-moon fa-2x"
-            ngbTooltip="Claro"
+            class="fa-solid fa-moon fa-lg"
+            ngbTooltip="Usar tema escuro"
             placement="top"
           ></i>
           }
-        </div>
+        </button>
 
         @if(toSelectYear){
         <form class="d-flex me-3">
           <select
             (change)="onChangeYear($event)"
             class="form-select form-select-sm"
+            aria-label="Ano"
           >
-            <option value="">Selecione o ano</option>
             @for(year of years;track $index){
-            <option [value]="year">{{ year }}</option>
+            <option [value]="year" [selected]="year === selectedYear()">{{ year }}</option>
             }
           </select>
         </form>
@@ -295,10 +300,10 @@
               <a class="dropdown-item"
                 ><i
                   class="fa-solid fa-right-from-bracket"
-                  ngbTooltip="Logout"
+                  ngbTooltip="Sair"
                   placement="top"
                 ></i
-                ><span class="d-xl-inline-flex">Logout</span></a
+                ><span class="d-xl-inline-flex">Sair</span></a
               >
             </li>
           </ul>

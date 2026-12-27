@@ -140,37 +140,9 @@
   }
 }
 
-// .options-dropdown {
-//   position: absolute;
-//   top: 100%; // Faz a dropdown aparecer logo abaixo do input
-//   left: 0; // Garante que fique alinhado à esquerda do campo de entrada
-//   width: 100%; // Mantém o tamanho consistente com o input
-//   background: var(--bs-body-bg);
-//   border: 1px solid var(--bs-border-color);
-//   border-radius: 4px;
-//   max-height: 150px;
-//   overflow-y: auto;
-//   list-style: none;
-//   padding: 0;
-//   margin-top: 4px; // Dá um espaçamento melhor
-//   box-shadow: 0 2px 4px var(--bs-border-color-translucent);
-//   z-index: 1000; // Garante que fique acima de outros elementos
-
-//   .option-list {
-//     cursor: pointer;
-//     padding: 8px 12px; // Melhor espaçamento interno
-//     color: var(--bs-body-color);
-//   }
-
-//   .option-list:hover {
-//     background: var(--bs-tertiary-bg);
-//   }
-// }
-
 .disabled,
 .disabled:focus {
-  background-color: var(--toast-error) !important;
-  color: var(--white);
+  opacity: 0.6;
   cursor: not-allowed;
   pointer-events: none;
 }

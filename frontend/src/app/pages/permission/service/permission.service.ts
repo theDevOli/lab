@@ -1,6 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
+import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
+import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
@@ -130,7 +132,7 @@ export class PermissionService implements IService {
           {
             type: 'dropdown',
             nameId: 'chemical',
-            label: 'Reagentes Quimico',
+            label: 'Reagentes Químicos',
             options: this._permissionOptions,
           },
         ],
@@ -158,8 +160,8 @@ export class PermissionService implements IService {
       'Propriedades',
       'Caixa',
       'Parceiros',
-      'Usuarios',
-      'Reagentes Quimico',
+      'Usuários',
+      'Reagentes Químicos',
     ];
   }
 
@@ -205,7 +207,7 @@ export class PermissionService implements IService {
   public async makeEntityUpsertRequest(
     method: 'PUT' | 'POST',
     data: any
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const url =
@@ -219,9 +221,16 @@ export class PermissionService implements IService {
         data
       );
 
-      if (!response?.error) this.getEntities();
+      if (response?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
+      this.getEntities();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

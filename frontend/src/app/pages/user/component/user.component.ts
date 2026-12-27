@@ -9,6 +9,7 @@ import { IComponent } from '../../../shared/interfaces/IComponent.interface';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
 import { ISubmitForm } from '../../../shared/interfaces/ISubmitForm.interface';
 import { TableComponent } from '../../../core/shell/table/table.component';
+import { GlobalDataService } from '../../../core/services/global-data.service';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { IUserDetails } from '../../../shared/interfaces/IUserDetails.interface';
 
@@ -22,6 +23,7 @@ export class UserComponent implements IComponent, OnInit {
   private _userService = inject(UserService);
   private _method: 'POST' | 'PUT' = 'POST';
   private _authenticationService = inject(AuthenticationService);
+  private _globalDataService = inject(GlobalDataService);
 
   public datum: WritableSignal<any[]> = this._userService.entities;
   public header: string[] = this._userService.getHeader();
@@ -30,12 +32,14 @@ export class UserComponent implements IComponent, OnInit {
       validator: null,
       buttonName: 'Redefinir Senha',
       func: (user: IUserDetails) => {
+        if (!confirm(`Redefinir a senha de ${user.name ?? user.username}?`)) return;
+
         const userId = user.details.userId;
         this._userService.resetPassword(userId);
       },
     },
   ];
-  public title: string = 'Usuário';
+  public title: string = 'Usuários';
   public newRecord: string = 'Novo Usuário';
   public modalForm: IModalForm[] = this._userService.getPostModalForm();
   public form: FormGroup<any> = this._userService.getFormGroup();
@@ -43,15 +47,21 @@ export class UserComponent implements IComponent, OnInit {
     this._authenticationService.auth().permission?.users;
 
   public ngOnInit(): void {
+    const user = this._authenticationService.auth().user;
+
+    // Sem isso, abrir Usuários direto deixa os níveis de permissão vazios.
+    if (user?.partnerId === null && user?.clientId === null)
+      this._globalDataService.cacheData();
+
     this._userService.getEntities();
 
     this._userService.disabledEnableControlByRoleId(this.form);
   }
 
-  onSubmitForm = (submitForm: ISubmitForm): void => {
+  onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const body = this._userService.getRequestBody(submitForm, this._method);
 
-    this._userService.makeEntityUpsertRequest(this._method, body);
+    return this._userService.makeEntityUpsertRequest(this._method, body);
   };
 
   public onSetForm(formData: ISetForm): void {
@@ -61,10 +71,16 @@ export class UserComponent implements IComponent, OnInit {
 
     if (method === 'POST') {
       this.modalForm = this._userService.getPostModalForm();
+      this.form.get('name')?.enable();
+      this.form.get('username')?.enable();
+      this.form.patchValue({ isActive: true });
       return;
     }
 
-    this.modalForm = this._userService.getPutModalForm();
+    this.modalForm = this._userService.getPutModalForm(formData.data);
+    // A API não altera o nome nem o login por aqui, só o nível e a situação.
+    this.form.get('name')?.disable();
+    this.form.get('username')?.disable();
     this.form.patchValue(toUpdateData);
   }
 }

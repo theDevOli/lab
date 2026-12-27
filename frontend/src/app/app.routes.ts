@@ -6,6 +6,7 @@ export const routes: Routes = [
   {
     path: '',
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'home' },
       {
         path: 'clientes',
         loadComponent: () =>
@@ -77,4 +78,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/login/login.component').then((mod) => mod.LoginComponent),
   },
+  { path: '**', redirectTo: 'home' },
 ];

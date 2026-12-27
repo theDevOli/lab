@@ -31,20 +31,12 @@ export class LoginComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const isExpired = this._authenticationService.isTokenExpired();
-    if (isExpired) return;
-
-    const token = localStorage.getItem('token');
-    if (token) this._authenticationService.autoLogin();
-
     const subscription = this.form
       .get('username')
       ?.valueChanges.subscribe((value) => {
         if (!value) return;
 
-        const tax = value.replace(/-/g, '').replace(/./g, '');
-
-        if (/^-?\d+(\.\d+)?$/.test(tax)) {
+        if (this.isTaxId(value)) {
           const formatted = Utils.taxFormatter(value);
           this.form?.get('username')?.setValue(formatted, { emitEvent: false });
           return;
@@ -54,18 +46,31 @@ export class LoginComponent implements OnInit {
       });
 
     this._destroyRef.onDestroy(() => subscription?.unsubscribe());
+
+    const isExpired = this._authenticationService.isTokenExpired();
+    if (isExpired) return;
+
+    const token = localStorage.getItem('token');
+    if (token) this._authenticationService.autoLogin();
+  }
+
+  private isTaxId(value: string): boolean {
+    return /^[\d./-]+$/.test(value);
   }
 
   public async onLogin(): Promise<void> {
     if (this.form.invalid) return;
 
+    const username = this.form.get('username')?.value?.trim() || '';
     const data: ILogin = {
-      username: this.form.get('username')?.value?.replace(/[.-]/g, "")||'',
+      username: this.isTaxId(username)
+        ? username.replace(/\D/g, '')
+        : username,
       userPassword: this.form.get('userPassword')?.value||'',
     };
 
     await this._authenticationService.login(data);
 
-    this.form.reset();
+    this.form.get('userPassword')?.reset();
   }
 }

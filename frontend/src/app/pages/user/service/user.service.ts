@@ -70,7 +70,19 @@ export class UserService implements IService {
     });
   }
 
-  public getPutModalForm(): IModalForm[] {
+  public getPutModalForm(user: IUserDetails): IModalForm[] {
+    const roles = this._globalDataService.roleOptions();
+    const { roleId } = user.details;
+
+    // Clientes e parceiros têm níveis que não podem ser escolhidos aqui, mas o
+    // nível atual precisa aparecer.
+    const options = roles.some((role) => role.value === roleId)
+      ? roles
+      : [
+          ...roles,
+          { nameId: `role-${roleId}`, label: user.roleName, value: roleId },
+        ];
+
     return [
       {
         tabName: 'Usuário',
@@ -86,7 +98,7 @@ export class UserService implements IService {
             type: 'dropdown',
             nameId: 'roleId',
             label: 'Permissão do Usuário',
-            options: this._globalDataService.roleOptions()
+            options,
           },
           {
             type: 'checkbox',
@@ -174,7 +186,7 @@ export class UserService implements IService {
   async makeEntityUpsertRequest(
     method: 'PUT' | 'POST',
     data: any
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
 
@@ -189,9 +201,16 @@ export class UserService implements IService {
         data
       );
 
-      if (!response?.error) this.getEntities();
+      if (response?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
+      this.getEntities();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

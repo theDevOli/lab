@@ -9,6 +9,8 @@ import { NotificationsService } from '../../../core/services/notifications.servi
 import { ProtocolService } from '../../protocol/service/protocol.service';
 
 import { Utils } from '../../../shared/Utils/Utils';
+import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
+import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
@@ -240,7 +242,7 @@ export class PropertyService implements IService {
   public async makeEntityUpsertRequest(
     method: 'PUT' | 'POST',
     data: IPropertyPost | IPropertyPut
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const url =
@@ -254,9 +256,16 @@ export class PropertyService implements IService {
         url,
         data
       );
-      if (!response?.error) this.getEntities();
+      if (response?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
+      this.getEntities();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

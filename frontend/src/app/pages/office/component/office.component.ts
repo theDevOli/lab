@@ -31,19 +31,19 @@ export class OfficeComponent implements IComponent, OnInit {
   public modalForm: IModalForm[] = this._officeService.getModalForm();
   public form: FormGroup<any> = this._officeService.getFormGroup();
   public permission: boolean | null | undefined =
-    this._authenticationService.auth().permission?.client;
+    this._authenticationService.auth().permission?.partner;
 
   public ngOnInit(): void {
     this._officeService.getEntities();
   }
 
-  public onSubmitForm = async (submitForm: ISubmitForm): Promise<void> => {
+  public onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const { form, data } = submitForm;
     const officeId = data?.details?.officeId || null;
 
     const body = this._officeService.getUpsertBodyRequest(form);
 
-    this._officeService.makeEntityUpsertRequest(this._method, body, officeId);
+    return this._officeService.makeEntityUpsertRequest(this._method, body, officeId);
   };
 
   public onSetForm(formData: ISetForm): void {

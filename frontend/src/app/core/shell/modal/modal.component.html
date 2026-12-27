@@ -2,18 +2,19 @@
 <div
   class="modal fade"
   id="modal"
+  tabindex="-1"
   aria-labelledby="modalLabel"
   #myBootstrapModal
 >
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="exampleModalLabel">{{ modalTitle() }}</h5>
+        <h5 class="modal-title" id="modalLabel">{{ heading() }}</h5>
         <button
           type="button"
           class="btn-close"
           data-bs-dismiss="modal"
-          aria-label="Close"
+          aria-label="Fechar"
         ></button>
       </div>
       <div class="modal-body">
@@ -27,7 +28,7 @@
               data-bs-toggle="tab"
               [href]="'#' + form.tabId"
               role="tab"
-              aria-controls="home"
+              [attr.aria-controls]="form.tabId"
               >{{ form.tabName }}</a
             >
           </li>
@@ -35,7 +36,6 @@
         </ul>
         <!-- <div class="tab-content mt-2"> -->
         <form
-          [id]="modalForm()"
           class="tab-content mt-2"
           [formGroup]="formGroup()"
         >
@@ -137,13 +137,13 @@
 
                 <!-- Volume de amostra -->
                 <div class="col-md-3 mb-3">
-                  <label [for]="input.nameIdB" class="form-label"
+                  <label [for]="input.nameIdC" class="form-label"
                     >Volume da amostra:</label
                   >
                   <input
                     [type]="input.type"
                     class="form-control"
-                    [id]="input.nameIdB"
+                    [id]="input.nameIdC"
                     [placeholder]="input.placeholder"
                     [formControlName]="input.nameIdC"
                     [min]="input.min"
@@ -177,23 +177,27 @@
               }}</label>
             </div>
             } @if(input.type==='radio'){
-            <div class="mb-3" [class.span]="input.label === 'Propriedades'">
+            <div class="mb-3" [class.span]="input.nameId === 'propertyId'">
               <label class="form-label">{{ input.label }}</label
               ><br />
-              @for(option of input.options;track $index){
+              @for(option of input.options;track option.value){
               <div class="form-check form-check-inline">
                 <input
                   class="form-check-input"
                   type="radio"
                   [name]="input.nameId"
-                  [id]="option.value"
+                  [id]="input.nameId + option.value"
                   [value]="option.value"
                   [formControlName]="input.nameId"
                 />
-                <label class="form-check-label" [for]="option.value">{{
+                <label class="form-check-label" [for]="input.nameId + option.value">{{
                   option.label
                 }}</label>
               </div>
+              } @empty {
+              <p class="hint">
+                Este cliente ainda não tem propriedade cadastrada.
+              </p>
               }
             </div>
             } @if(input.type==='dropdown'){
@@ -206,7 +210,7 @@
                 [id]="input.nameId"
                 [formControlName]="input.nameId"
               >
-                <option [ngValue]="null">Selecione uma opção!</option>
+                <option [ngValue]="null">Selecione uma opção</option>
                 @for(option of input.options;track $index){
                 <option [ngValue]="option.value">{{ option.label }}</option>
                 }
@@ -235,25 +239,23 @@
           }
         </div>
         }
-
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            data-bs-dismiss="modal"
-          >
-            Fechar
-          </button>
-          <button
-            [disabled]="formGroup().invalid"
-            (click)="saveData()"
-            type="button"
-            data-bs-dismiss="modal"
-            class="btn btn-primary"
-          >
-            Salvar
-          </button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+        >
+          Fechar
+        </button>
+        <button
+          [disabled]="formGroup().invalid || saving()"
+          (click)="saveData()"
+          type="button"
+          class="btn btn-primary"
+        >
+          {{ saving() ? "Salvando..." : "Salvar" }}
+        </button>
       </div>
     </div>
   </div>

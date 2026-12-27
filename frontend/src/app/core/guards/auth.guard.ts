@@ -5,6 +5,8 @@ import { AuthenticationService } from '../services/authentication.service';
 
 export const authGuard: CanActivateFn = async (route, state) => {
   const authenticationService = inject(AuthenticationService);
+  // Precisa vir antes do await: depois dele, inject() não funciona mais.
+  const router = inject(Router);
 
   if (authenticationService.auth().isLogin) return true;
 
@@ -12,8 +14,6 @@ export const authGuard: CanActivateFn = async (route, state) => {
   if (token && (await authenticationService.isAuthenticated())) return true;
 
   localStorage.removeItem('token');
-  
-  const router = inject(Router);
 
   return router.createUrlTree(['/login']);
 };

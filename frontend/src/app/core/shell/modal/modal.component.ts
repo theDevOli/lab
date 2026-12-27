@@ -4,7 +4,6 @@ import {
   inject,
   input,
   output,
-  Renderer2,
   ViewChild,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -45,62 +44,44 @@ export class ModalComponent {
   private _protocolService = inject(ProtocolService);
   private _propertyService = inject(PropertyService);
 
-  private _render = inject(Renderer2);
-
   public modalTitle = input.required<string>();
   public modalForm = input.required<IModalForm[]>();
   public formGroup = input.required<FormGroup<any>>();
+  public heading = input.required<string>();
+  public saving = input<boolean>(false);
   public formEmitter = output<FormGroup<any>>();
 
   @ViewChild('myBootstrapModal') myModalElement!: ElementRef;
   private modalInstance: any;
 
+  private _opener: HTMLElement | null = null;
+  private _onHidden = () => {
+    this._globalDataService.clearClientOptions();
+    this._opener?.focus();
+  };
+
   ngAfterViewInit(): void {
-    if (this.myModalElement && this.myModalElement.nativeElement) {
-      // Initialize the Bootstrap modal using its native element
-      this.modalInstance = new bootstrap.Modal(
-        this.myModalElement.nativeElement
-      );
+    const element = this.myModalElement.nativeElement;
 
-      // Add event listener for when the modal is completely hidden
-      // The .bind(this) is crucial to ensure 'this' refers to the component instance inside onModalHidden
-      this.myModalElement.nativeElement.addEventListener(
-        'hidden.bs.modal',
-        this.onModalHidden.bind(this)
-      );
-
-      // Optional: If you want to listen for when the modal is shown
-      this.myModalElement.nativeElement.addEventListener(
-        'shown.bs.modal',
-        this.onModalShown.bind(this)
-      );
-    }
+    this.modalInstance = new bootstrap.Modal(element);
+    element.addEventListener('hidden.bs.modal', this._onHidden);
   }
 
   ngOnDestroy(): void {
-    // Clean up the event listener to prevent memory leaks
-    if (this.myModalElement && this.myModalElement.nativeElement) {
-      this.myModalElement.nativeElement.removeEventListener(
-        'hidden.bs.modal',
-        this.onModalHidden.bind(this)
-      );
-      this.myModalElement.nativeElement.removeEventListener(
-        'shown.bs.modal',
-        this.onModalShown.bind(this)
-      );
-    }
-    // Dispose of the Bootstrap modal instance to free up resources
-    if (this.modalInstance) {
-      this.modalInstance.dispose();
-    }
+    const element = this.myModalElement.nativeElement;
+
+    element.removeEventListener('hidden.bs.modal', this._onHidden);
+    this.modalInstance?.dispose();
   }
 
-  onModalHidden(): void {
-    this._globalDataService.clearClientOptions();
+  public open(initialTab: string | null = null): void {
+    this._opener = document.activeElement as HTMLElement | null;
+    this.selectTab(initialTab);
+    this.modalInstance?.show();
   }
 
-  onModalShown(): void {
-    this.setFirstTab();
+  public close(): void {
+    this.modalInstance?.hide();
   }
 
   public saveData(): void {
@@ -109,10 +90,8 @@ export class ModalComponent {
     if (errors.length > 0) {
       const notification = new AppNotification(
         new NotificationMessage(
-          'Erros de Validação',
-          `Erros de validação dos seguintes inputs: ${errors
-            .map((error) => this._propertyNameService.getPropertyName(error))
-            .join(',')}`
+          'Confira os campos',
+          errors.join(' ')
         )
       );
       this._notificationService.openNotification(notification);
@@ -132,9 +111,9 @@ export class ModalComponent {
     for (const [key, control] of Object.entries(this.formGroup().controls)) {
       if (control.errors)
         errors.push(
-          `A propriedade ${this._propertyNameService.getPropertyName(
-            key
-          )} está inválida!`
+          `${this._propertyNameService.getPropertyName(key)}: ${
+            control.errors['required'] ? 'preencha' : 'corrija'
+          } este campo.`
         );
     }
 
@@ -160,25 +139,18 @@ export class ModalComponent {
     }
   }
 
-  private setFirstTab(): void {
-    const firstTabName = `#${this.modalForm().at(0)?.tabId}-tab.nav-link`;
-    const firstPaneName = `#${this.modalForm().at(0)?.tabId}.tab-pane`;
+  private selectTab(tabId: string | null): void {
+    const element: HTMLElement = this.myModalElement.nativeElement;
+    const index = Math.max(
+      this.modalForm().findIndex((form) => form.tabId === tabId),
+      0
+    );
 
-    this.modalForm().forEach((modal) => {
-      const tabName = `#${modal.tabId}-tab.nav-link`;
-      const paneName = `#${modal.tabId}.tab-pane`;
-      const tabEl = this._render.selectRootElement(tabName, true);
-      const paneEl = this._render.selectRootElement(paneName, true);
-
-      this._render.removeClass(tabEl, 'active');
-      this._render.removeClass(paneEl, 'active');
-      this._render.removeClass(paneEl, 'show');
-    });
-
-    const tabEl = this._render.selectRootElement(firstTabName, true);
-    const paneEl = this._render.selectRootElement(firstPaneName, true);
-    this._render.addClass(tabEl, 'active');
-    this._render.addClass(paneEl, 'active');
-    this._render.addClass(paneEl, 'show');
+    for (const selector of ['.nav-link', '.tab-pane'])
+      element.querySelectorAll(selector).forEach((tab, tabIndex) => {
+        tab.classList.toggle('active', tabIndex === index);
+        if (selector === '.nav-link')
+          tab.setAttribute('aria-selected', String(tabIndex === index));
+      });
   }
 }

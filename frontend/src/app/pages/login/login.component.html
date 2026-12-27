@@ -9,6 +9,7 @@
         class="form-control"
         id="username"
         name="username"
+        autocomplete="username"
         formControlName="username"
       />
     </div>
@@ -19,10 +20,11 @@
         class="form-control"
         id="password"
         name="password"
+        autocomplete="current-password"
         formControlName="userPassword"
       />
     </div>
-    <button [disabled]="form.invalid" type="submit" class="btn btn-secondary">
+    <button [disabled]="form.invalid" type="submit" class="btn btn-primary">
       Entrar
     </button>
     <div class="input-error">

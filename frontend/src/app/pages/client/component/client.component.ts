@@ -3,7 +3,6 @@ import { FormGroup } from '@angular/forms';
 
 import { TableComponent } from '../../../core/shell/table/table.component';
 import { GlobalDataService } from '../../../core/services/global-data.service';
-import { NotificationsService } from '../../../core/services/notifications.service';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 
 import { ClientService } from '../service/client.service';
@@ -16,8 +15,6 @@ import { IComponent } from '../../../shared/interfaces/IComponent.interface';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
 import { ISubmitForm } from '../../../shared/interfaces/ISubmitForm.interface';
 import { IClientDetails } from '../../../shared/interfaces/IClientDetails.interface';
-import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
-import { AppNotification } from '../../../shared/models/AppNotification.model';
 
 @Component({
   selector: 'app-client',
@@ -30,7 +27,6 @@ export class ClientComponent implements IComponent, OnInit {
   private _propertyService = inject(PropertyService);
   private _protocolService = inject(ProtocolService);
   private _globalDataService = inject(GlobalDataService);
-  private _notificationService = inject(NotificationsService);
   private _authenticationService = inject(AuthenticationService);
   private _method!: 'PUT' | 'POST';
 
@@ -60,9 +56,9 @@ export class ClientComponent implements IComponent, OnInit {
     this._clientService.disabledEnableControl(this.form);
   }
 
-  public onSubmitForm = async (submitForm: ISubmitForm): Promise<void> => {
+  public onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const { form, data } = submitForm;
-    if (!form.touched) return;
+    if (!form.touched && !form.dirty) return true;
     const clientId: string = data?.details?.clientId;
     const userId = this._authenticationService.auth().user?.userId;
     const putData = { clientId, userId };
@@ -76,7 +72,7 @@ export class ClientComponent implements IComponent, OnInit {
         putData
       );
 
-      this._clientService.makeEntityUpsertRequest(this._method, body);
+      return this._clientService.makeEntityUpsertRequest(this._method, body);
     }
 
     if (toPostProperty) {
@@ -87,22 +83,20 @@ export class ClientComponent implements IComponent, OnInit {
         clientId
       );
 
-      await this._propertyService.makeEntityUpsertRequest('POST', propertyBody);
-      this._notificationService.openNotification(
-        new AppNotification(SuccessMessage.propertyAdded, 'success')
+      return this._propertyService.makeEntityUpsertRequest(
+        'POST',
+        propertyBody
       );
     }
 
-    if (toPostProtocol) {
-      const propertyId = form.get('propertyId')?.value;
-      const protocolBody = this._protocolService.getProtocolPostBody(
-        form,
-        clientId,
-        propertyId
-      );
+    const propertyId = form.get('propertyId')?.value;
+    const protocolBody = this._protocolService.getProtocolPostBody(
+      form,
+      clientId,
+      propertyId
+    );
 
-      this._protocolService.makeEntityInsertRequest(protocolBody);
-    }
+    return this._protocolService.makeEntityInsertRequest(protocolBody);
   };
 
   public async onSetForm(formData: ISetForm): Promise<void> {

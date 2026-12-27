@@ -135,7 +135,7 @@ export class CashService implements IService {
         {
           type: 'checkbox',
           nameId: 'toAddProtocol',
-          label: 'Adicionar Protocolo?',
+          label: 'Vincular a um protocolo?',
         },
         {
           type: 'text',
@@ -210,7 +210,7 @@ export class CashService implements IService {
     method: 'PUT' | 'POST',
     data: ICashFlowUpsert,
     cashFlowId: number | null = null
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
 
@@ -224,7 +224,11 @@ export class CashService implements IService {
         data
       );
 
-      if (!response || response.error) return;
+      if (!response || response.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
 
       const year = this._globalDataService.year();
       const month = this._globalDataService.month() + 1;
@@ -232,8 +236,10 @@ export class CashService implements IService {
       const transactionFilter = this._globalDataService.transactionFilter();
 
       this.getEntities(year, month, cashFlowFilter, transactionFilter);
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }
@@ -241,7 +247,7 @@ export class CashService implements IService {
 
   public async makeProtocolRequest(
     body: IProtocolPatchCashFlow
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const year = this._globalDataService.year();
@@ -253,13 +259,16 @@ export class CashService implements IService {
         `${Constants.PROTOCOL_END_POINT}/CashFlow/${body.cashFlowId}`,
         body
       );
-      if (!response?.error)
-        this.getEntities(year, month, cashFlowFilter, transactionFilter);
+      if (response?.error) return false;
+
       this._notificationService.openNotification(
         new AppNotification(SuccessMessage.protocolUpdated, 'success')
       );
+      this.getEntities(year, month, cashFlowFilter, transactionFilter);
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }
@@ -269,7 +278,7 @@ export class CashService implements IService {
     const subscription = form
       .get('toAddProtocol')
       ?.valueChanges.subscribe((value) => {
-        if (!value) {
+        if (value) {
           form.get('protocolId')?.addValidators(Validators.required);
           form.get('protocolId')?.updateValueAndValidity();
           return;

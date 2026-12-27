@@ -1,6 +1,8 @@
 import { inject, Injectable, signal, Signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
+import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
+import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
 import { IOfficeGet } from '../../../shared/api-contracts/IOfficeGet.Interface';
@@ -106,7 +108,7 @@ export class OfficeService implements IService {
     method: 'POST' | 'PUT',
     body: IOfficeUpsert,
     officeId: string | null = null
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const url =
@@ -114,9 +116,16 @@ export class OfficeService implements IService {
           ? Constants.OFFICE_END_POINT
           : Constants.OFFICE_END_POINT + `/${officeId}`;
       const res = await this._httpService.makeRequestAsync(method, url, body);
-      if (!res?.error) this.getEntities();
+      if (res?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
+      this.getEntities();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

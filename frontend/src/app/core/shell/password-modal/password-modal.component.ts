@@ -43,10 +43,8 @@ export class PasswordModalComponent {
     if (errors.length > 0) {
       const notification = new AppNotification(
         new NotificationMessage(
-          'Erros de Validação',
-          `Erros de validação dos seguintes inputs: ${errors
-            .map((error) => this._propertyNameService.getPropertyName(error))
-            .join(',')}`
+          'Confira os campos',
+          errors.join(' ')
         )
       );
       this._notificationService.openNotification(notification);
@@ -61,14 +59,12 @@ export class PasswordModalComponent {
     if (!this.formGroup().touched) return [];
 
     if (this.formGroup().errors)
-      errors.push('Nova Senha difere de Confirme a Senha');
+      errors.push('As duas senhas novas precisam ser iguais.');
 
     for (const [key, control] of Object.entries(this.formGroup().controls)) {
       if (control.errors)
         errors.push(
-          `A propriedade ${this._propertyNameService.getPropertyName(
-            key
-          )} está inválida!`
+`${this._propertyNameService.getPropertyName(key)}: preencha este campo.`
         );
     }
 

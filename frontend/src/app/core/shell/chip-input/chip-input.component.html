@@ -7,9 +7,14 @@
           {{ item.label }}
         </span>
         <!-- @if(removable()){ -->
-        <span class="material-icons md-18 remove" (click)="onRemoveItem($index)"
-          ><i class="fa-solid fa-x"></i
-        ></span>
+        <button
+          type="button"
+          class="btn btn-sm remove p-0"
+          [attr.aria-label]="'Remover ' + item.label"
+          (click)="onRemoveItem($index)"
+        >
+          <i class="fa-solid fa-x"></i>
+        </button>
         <!-- } -->
       </li>
       }
@@ -17,8 +22,7 @@
         <input
           #inputField
           type="search"
-          name=""
-          id=""
+          [id]="chipInput().nameId"
           class="input"
           [placeholder]="chipInput().placeholder"
           (input)="onFilteredOption($event)"
@@ -35,7 +39,7 @@
     }
   </div>
   <div class="chip-footer d-flex">
-    <span>Selecione as culturas:</span>
+    <span>Digite e escolha na lista</span>
     <ul class="options-dropdown" [class.hide]="options.length === 0">
       @for(option of options;track $index){
       <li (click)="onOptionClick(option)" class="option-list">

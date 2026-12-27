@@ -1,8 +1,8 @@
 .toast {
   position: fixed;
-  top: 6rem;
-  right: -8rem;
-  transform: translateX(-50%);
+  top: 5rem;
+  right: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
   background-color: var(--dark-2);
   color: var(--white);
   padding: 1rem 1.5rem;
@@ -12,7 +12,7 @@
   opacity: 0;
   box-shadow: var(--box-shadow);
   transition: opacity 0.5s ease, visibility 0s 0.5s;
-  z-index: 1000;
+  z-index: 1100;
 
   &.show {
     visibility: visible;
@@ -21,21 +21,20 @@
   }
 
   &.success {
-    background-color: var(--toast-success);
+    background-color: #2e7d32;
   }
 
   &.error {
-    background-color: var(--toast-error);
+    background-color: #c62828;
   }
 
   &.info {
-    background-color: var(--toast-info);
+    background-color: #1565c0;
   }
 
   & p {
     margin: 0;
     font-size: 0.9rem;
-    text-align: center;
   }
 }
 
@@ -46,7 +45,6 @@
   margin-bottom: 1rem;
 
   .title {
-    text-transform: uppercase;
     font-weight: bold;
   }
 

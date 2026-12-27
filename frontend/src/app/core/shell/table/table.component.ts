@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   ElementRef,
   inject,
@@ -7,8 +8,6 @@ import {
   model,
   OnChanges,
   output,
-  Renderer2,
-  SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
@@ -38,20 +37,41 @@ export class TableComponent implements OnChanges {
   private _globalDataService = inject(GlobalDataService);
   private _globalService = inject(GlobalService);
   private _protocolService = inject(ProtocolService);
-  // private _render = inject(Renderer2);
-  private _letter = '';
-  @ViewChild('quantity') quantity!: ElementRef;
+  @ViewChild('quantity') quantity!: ElementRef<HTMLInputElement>;
+  @ViewChild(ModalComponent) modal!: ModalComponent;
+  @ViewChild(PaginationComponent) pagination!: PaginationComponent;
 
   public onSetForm = output<ISetForm>();
   public month = this._globalDataService.month;
-  public transactions = [
+  public cashFlowFilter = this._globalDataService.cashFlowFilter;
+  public transactionFilter = this._globalDataService.transactionFilter;
+  public months: Month[] = [
+    'Jan',
+    'Fev',
+    'Mar',
+    'Abr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Set',
+    'Out',
+    'Nov',
+    'Dez',
+  ];
+  public cashFlowOptions = [
+    { value: 'all', label: 'Entradas e saídas' },
+    { value: 'in', label: 'Entradas' },
+    { value: 'out', label: 'Saídas' },
+  ];
+  public transactions = computed(() => [
     {
       nameId: 'all',
       label: 'Todas as Transações',
       value: 0,
     },
     ...this._globalDataService.transactionOptions(),
-  ].filter((option) => option.value !== 1);
+  ].filter((option) => option.value !== 1));
   public totalAmount = Utils.toCash(this._globalDataService.totalAmount());
 
   public header = input.required<string[]>();
@@ -65,9 +85,12 @@ export class TableComponent implements OnChanges {
   public permission = input.required<boolean | null | undefined>();
   public filteredDatum: any[] = [];
   public paginatedDatum: any[] = [];
+  public searchTerm = '';
+  public modalHeading = '';
+  public saving = false;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    this.initialize();
+  ngOnChanges(): void {
+    this.applyFilter();
   }
 
   constructor() {
@@ -77,47 +100,77 @@ export class TableComponent implements OnChanges {
     });
   }
 
-  public toArray(obj: object): any[] {
-    return Object.values(obj);
+  public getCells(
+    data: object
+  ): { key: string; value: string; badge: string | null }[] {
+    return Object.entries(data)
+      // Um valor nulo ainda ocupa a sua coluna.
+      .filter(([_key, value]) => value === null || typeof value !== 'object')
+      .map(([key, value]) => ({
+        key,
+        value: value ?? '-',
+        badge: ['isPaid', 'reportStatus', 'isActive'].includes(key)
+          ? ['Sim', 'Pronto'].includes(value)
+            ? 'done'
+            : 'pending'
+          : null,
+      }));
   }
 
-  public isObject(data: any): boolean {
-    return typeof data !== 'object';
+  public isActionDisabled(action: IAction, data: any): boolean {
+    return action.validator !== null && !data.details[action.validator];
   }
 
   public onFilterSearch(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this._letter = input.value;
-    const tempDatum = this.datum().slice();
+    this.searchTerm = (event.target as HTMLInputElement).value.trim();
+    this.pagination.currentPage.set(1);
+    this.applyFilter();
+  }
 
-    if (this._letter === '') {
-      this.filteredDatum = tempDatum;
-      return;
-    }
+  private applyFilter(): void {
+    const term = this.normalize(this.searchTerm);
+    // CPF, CNPJ e telefone podem ser digitados sem a pontuação.
+    const digits = /^[\d\s().\/-]+$/.test(term) ? term.replace(/\D/g, '') : '';
 
-    this.filteredDatum = tempDatum.filter((el) => {
-      const values: string[] = Object.values(el);
-      const lowerCasedValues = values.map((val) =>
-        String(val).toLocaleLowerCase()
-      );
-      return lowerCasedValues.join().includes(this._letter.toLocaleLowerCase());
-    });
-    if (this.filteredDatum.length === 0) this.paginatedDatum.length = 0;
+    this.filteredDatum = this.datum().filter((data) =>
+      this.getCells(data).some(({ value }) => {
+        const text = this.normalize(value);
+        return (
+          text.includes(term) ||
+          (digits !== '' && text.replace(/[\s().\/-]/g, '').includes(digits))
+        );
+      })
+    );
+  }
+
+  private normalize(value: unknown): string {
+    return String(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase();
   }
 
   public onAddData(): void {
+    this._currentData = null;
+    this.modalHeading = this.newRecord() ?? this.title();
     this.form().reset();
     this.onSetForm.emit({ method: 'POST', data: null, toUpdateData: null });
+    this.modal.open();
   }
 
-  public onSetMonth(event: Event): void {
-    const span = event.target as HTMLSpanElement;
-    if (!span.className.includes('btn')) return;
-    const month = span.innerText as Month;
+  public onSetMonth(month: Month): void {
     this._globalDataService.setMonth(month);
   }
 
-  public async onEditData(data: object): Promise<void> {
+  public async onEditData(
+    data: object,
+    initialTab: string | null = null
+  ): Promise<void> {
+    // As primeiras colunas identificam o registro que está sendo editado.
+    this.modalHeading = this.getCells(data)
+      .slice(0, this.title() === 'Nível de Permissão' ? 1 : 2)
+      .map((cell) => cell.value)
+      .join(' · ');
     this.form().reset();
 
     let updatedData: any = {};
@@ -125,7 +178,7 @@ export class TableComponent implements OnChanges {
     this._currentData = data;
 
     for (const [key, value] of Object.entries(data)) {
-      if (typeof value === 'object' && key !== 'results') {
+      if (value && typeof value === 'object' && key !== 'results') {
         for (const [key, valueDetail] of Object.entries(value)) {
           const newValue: any = this.getSanitizedValue(key, valueDetail);
           updatedData = { ...updatedData, ...newValue };
@@ -142,6 +195,7 @@ export class TableComponent implements OnChanges {
       data,
       toUpdateData: updatedData,
     });
+    this.modal.open(initialTab);
   }
 
   private getSanitizedValue(
@@ -158,7 +212,7 @@ export class TableComponent implements OnChanges {
     )
       newValue = value.toUpperCase() === 'SIM' ? true : false;
 
-    if (typeof value === 'string' && value.toUpperCase() === '-') newValue = '';
+    if (value === '-') return { [key]: '' };
 
     // if (
     //   typeof value === 'string' &&
@@ -168,7 +222,7 @@ export class TableComponent implements OnChanges {
     //   newValue = Number(value.replace('R$', '').replace(',', '.'));
 
     if (key.toUpperCase().includes('DATE') || key.toUpperCase().includes('DAY'))
-      newValue = Utils.dateFormatter(value, true);
+      newValue = value ? Utils.dateFormatter(value, true) : '';
 
     return { [key]: newValue };
   }
@@ -179,22 +233,19 @@ export class TableComponent implements OnChanges {
     this.paginatedDatum = paginated;
   }
 
-  public onModalSave(form: FormGroup<any>): void {
-    const onSubmitForm = this.onSubmitForm();
-    onSubmitForm({ form, data: this._currentData });
-  }
+  public async onModalSave(form: FormGroup<any>): Promise<void> {
+    if (this.saving) return;
 
-  private initialize(): void {
-    const currentPage = 1;
-    const dataPerPage = 25;
-    const startIndex = (currentPage - 1) * dataPerPage;
-    const endIndex = startIndex + dataPerPage;
-
-    const copyDatum = !this._letter ? this.datum().slice() : this.filteredDatum;
-
-    this.filteredDatum = copyDatum;
-
-    this.paginatedDatum = copyDatum.slice(startIndex, endIndex);
+    this.saving = true;
+    try {
+      const saved = await this.onSubmitForm()({
+        form,
+        data: this._currentData,
+      });
+      if (saved) this.modal.close();
+    } finally {
+      this.saving = false;
+    }
   }
 
   public onChangeCashFlowFilter(event: Event) {
@@ -208,12 +259,13 @@ export class TableComponent implements OnChanges {
     this._globalDataService.setTransactionFilter(Number(value));
   }
 
-  public async addProtocolSpot(): Promise<void> {
-    const quantity = this.quantity.nativeElement.value;
-    if (!quantity) return;
-    const ok = await this._globalService.postProtocolRequest(Number(quantity));
-    this.quantity.nativeElement.value = '';
+  public async addProtocolSpot(event: Event): Promise<void> {
+    event.preventDefault();
+    const quantity = Number(this.quantity.nativeElement.value);
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    const ok = await this._globalService.postProtocolRequest(quantity);
     if (ok) {
+      this.quantity.nativeElement.value = '';
       const year = this._globalDataService.year();
       await this._protocolService.getEntities(year);
       this._globalDataService.setIsChipDisabled(false);

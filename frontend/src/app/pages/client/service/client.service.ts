@@ -9,6 +9,8 @@ import { ProtocolService } from '../../protocol/service/protocol.service';
 import { PropertyService } from '../../property/service/property.service';
 
 import { Utils } from '../../../shared/Utils/Utils';
+import { SuccessMessage } from '../../../shared/Utils/SuccessMessage';
+import { AppNotification } from '../../../shared/models/AppNotification.model';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
 import { IModalForm } from '../../../shared/interfaces/IModalForm.interface';
@@ -208,7 +210,7 @@ export class ClientService implements IService {
   public async makeEntityUpsertRequest(
     method: 'POST' | 'PUT',
     body: IClientPut | IClientPost
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const url =
@@ -216,9 +218,16 @@ export class ClientService implements IService {
           ? Constants.CLIENT_END_POINT
           : Constants.CLIENT_END_POINT + `/${(body as IClientPut).clientId}`;
       const res = await this._httpService.makeRequestAsync(method, url, body);
-      if (!res?.error) this.getEntities();
+      if (res?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.saved, 'success')
+      );
+      this.getEntities();
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }

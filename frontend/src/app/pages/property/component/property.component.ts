@@ -66,10 +66,10 @@ export class PropertyComponent implements IComponent, OnInit {
     this._propertyService.controlFormatter(this.form);
   }
 
-  public onSubmitForm = (submitForm: ISubmitForm): void => {
+  public onSubmitForm = async (submitForm: ISubmitForm): Promise<boolean> => {
     const { form, data } = submitForm;
 
-    if (!form.touched) return;
+    if (!form.touched && !form.dirty) return true;
 
     if (form.get('toPostProtocol')?.value) {
       const clientId = form.get('clientId')?.value;
@@ -81,8 +81,7 @@ export class PropertyComponent implements IComponent, OnInit {
         propertyId
       );
 
-      this._protocolService.makeEntityInsertRequest(protocolBody);
-      return;
+      return this._protocolService.makeEntityInsertRequest(protocolBody);
     }
 
     const clientId = form.get('clientId')?.value;
@@ -93,7 +92,7 @@ export class PropertyComponent implements IComponent, OnInit {
       clientId
     );
 
-    this._propertyService.makeEntityUpsertRequest(this._method, body);
+    return this._propertyService.makeEntityUpsertRequest(this._method, body);
   };
 
   public async onSetForm(formData: ISetForm): Promise<void> {

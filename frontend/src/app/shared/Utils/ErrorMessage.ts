@@ -38,11 +38,11 @@ export class ErrorMessage {
 
   public static changedPassword = new NotificationMessage(
     'Erro!',
-    'A Senha não foi alterada, por favor verifique se a Senha antiga esta correta.'
+    'A Senha não foi alterada, por favor verifique se a Senha antiga está correta.'
   );
 
   public static resetPassword = new NotificationMessage(
     'Erro!',
-    'A Senha não foi alterada, por favor verifique se a Senha antiga esta correta.'
+    'A Senha não foi alterada, por favor verifique se a Senha antiga está correta.'
   );
 }

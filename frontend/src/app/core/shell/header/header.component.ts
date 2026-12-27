@@ -39,6 +39,7 @@ export class HeaderComponent {
   public colorTheme: 'light' | 'dark' = 'dark';
   public auth = this._authService.auth;
   public years: number[] = [];
+  public selectedYear = this._globalDataService.year;
 
   public title = signal<string>('Mudar Senha');
   public modalForm = signal<IModalForm[]>([
@@ -81,7 +82,13 @@ export class HeaderComponent {
 
   constructor() {
     effect(() => {
-      this.years = this._globalDataService.years();
+      // O ano atual aparece mesmo antes do primeiro protocolo dele.
+      this.years = [
+        ...new Set([
+          ...this._globalDataService.years(),
+          this.selectedYear(),
+        ]),
+      ].sort((a, b) => a - b);
     });
   }
 
@@ -143,6 +150,7 @@ export class HeaderComponent {
         new AppNotification(ErrorMessage.changedPassword, 'error')
       );
     } finally {
+      form.reset();
       this._loaderService.setLoading();
     }
   };

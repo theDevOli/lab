@@ -1,5 +1,5 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { HttpService } from '../../../core/services/http.service';
 import { LoaderService } from '../../../core/services/loader.service';
@@ -38,6 +38,7 @@ export class ProtocolService implements IService {
   private _destroyRef = inject(DestroyRef);
 
   public entities = signal<IProtocolDetails[]>([]);
+  private _parameters: IParameterGet[] = [];
   public protocolModalForm = signal<IModalForm[]>(this.getPutModalForm());
 
   public async getEntities(year: number): Promise<void> {
@@ -66,16 +67,18 @@ export class ProtocolService implements IService {
           fullLocation: `${data.city} - ${data.stateCode}, ${
             data.propertyName
           }${data.area ? ' (' : ''}${data.area ?? ''}${data.area ? ')' : ''}`,
+          entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '-',
           isPaid:
             data.totalPaid === null
               ? 'Não'
               : data.totalPaid < data.price
-              ? `Não (-R$${(data.price - data.totalPaid).toFixed(2)})`
+              ? `Falta ${Utils.toCash(data.price - data.totalPaid)}`
               : 'Sim',
+          reportStatus: data.results?.length ? 'Pronto' : 'Pendente',
           partnerName: data.partnerName ?? '-',
           details: {
             totalPaid: data.totalPaid,
-            entryDate: Utils.dateFormatter(data.entryDate),
+            entryDate: data.entryDate ? Utils.dateFormatter(data.entryDate) : '',
             partnerId: data.partnerId,
             reportId: data.reportId,
             isCollectedByClient: data.isCollectedByClient,
@@ -114,11 +117,11 @@ export class ProtocolService implements IService {
       'Protocolo',
       'Nome do Cliente',
       'CPF/CNPJ',
-      'Endereco',
+      'Endereço',
+      'Entrada',
       'Pago?',
-      // 'Data de Entrada',
+      'Laudo',
       'Parceiro',
-      // 'Tipo',
     ];
   }
 
@@ -126,18 +129,18 @@ export class ProtocolService implements IService {
     return new FormGroup({
       protocolId: new FormControl(''),
       toUpdateValue: new FormControl(false),
-      entryDate: new FormControl(''),
+      entryDate: new FormControl('', Validators.required),
       reportDate: new FormControl(''),
       isCollectedByClient: new FormControl(false),
-      catalogId: new FormControl(''),
+      catalogId: new FormControl('', Validators.required),
       transactionId: new FormControl(''),
       price: new FormControl(''),
       totalPaid: new FormControl(''),
       paymentDate: new FormControl(''),
       clientTaxId: new FormControl(''),
       clientName: new FormControl(''),
-      clientId: new FormControl(''),
-      propertyId: new FormControl(''),
+      clientId: new FormControl('', Validators.required),
+      propertyId: new FormControl('', Validators.required),
       partnerId: new FormControl(''),
       crops: new FormControl([]),
     });
@@ -193,7 +196,7 @@ export class ProtocolService implements IService {
             type: 'date',
 
             nameId: 'reportDate',
-            label: 'Data do Relatório',
+            label: 'Data do Laudo',
           },
           {
             type: 'chips',
@@ -217,18 +220,18 @@ export class ProtocolService implements IService {
           {
             type: 'checkbox',
             nameId: 'toUpdateValue',
-            label: 'Atualizar Valor?',
+            label: 'Alterar os resultados do laudo?',
           },
         ],
       },
       {
-        tabName: 'Catálogo',
+        tabName: 'Tipo de Laudo',
         tabId: 'catalog',
         data: [
           {
             type: 'dropdown',
             nameId: 'catalogId',
-            label: 'Tipo de laudo',
+            label: 'Tipo de Laudo',
             options: this._globalDataService.catalogOptions(),
           },
           {
@@ -239,7 +242,7 @@ export class ProtocolService implements IService {
         ],
       },
       {
-        tabName: 'Caixa',
+        tabName: 'Pagamento',
         tabId: 'cashFlow',
         data: [
           {
@@ -252,13 +255,13 @@ export class ProtocolService implements IService {
             type: 'number',
 
             nameId: 'totalPaid',
-            label: 'Pagamento Total',
+            label: 'Total Pago',
             placeholder: '80',
           },
           {
             type: 'date',
             nameId: 'paymentDate',
-            label: 'Dia do pagamento',
+            label: 'Data do Pagamento',
           },
         ],
       },
@@ -287,13 +290,13 @@ export class ProtocolService implements IService {
         ],
       },
       {
-        tabName: 'Propiedade',
+        tabName: 'Propriedade',
         tabId: 'property',
         data: [
           {
             type: 'radio',
             nameId: 'propertyId',
-            label: 'Propriedades',
+            label: 'Propriedades do cliente',
             options: this._globalDataService.propertyOptions(),
           },
         ],
@@ -390,6 +393,7 @@ export class ProtocolService implements IService {
   public setReportParametersInModalForm(
     parameters: IParameterGet[]
   ): IModalForm[] {
+    this._parameters = parameters;
     const modalForm = this.getPutModalForm();
 
     const data = parameters
@@ -442,10 +446,17 @@ export class ProtocolService implements IService {
       return;
     }
 
-    await this._httpService.getDocumentAsync(
-      Constants.GENERATE_REPORT_END_POINT + reportId,
-      protocolId
-    );
+    try {
+      this._loaderService.setLoading();
+      await this._httpService.getDocumentAsync(
+        Constants.GENERATE_REPORT_END_POINT + reportId,
+        protocolId
+      );
+    } catch (error) {
+      this._notificationService.setFetchErrorNotification();
+    } finally {
+      this._loaderService.setLoading();
+    }
   }
 
   public async reportRequest(data: IReportPost): Promise<void> {
@@ -475,8 +486,7 @@ export class ProtocolService implements IService {
     clientId: string,
     propertyId: number
   ): IProtocolPost {
-    const now = new Date(Date.now());
-    const after3Days = new Date(now.setDate(now.getDate() + 3));
+    const defaultDates = this.getDate();
 
     const totalPaid = Number(form.get('totalPaid')?.value) || null;
     const paymentDate = form.get('paymentDate')?.value || null;
@@ -486,10 +496,8 @@ export class ProtocolService implements IService {
       propertyId: propertyId,
       partnerId: form.get('partnerId')?.value || null,
       catalogId: Number(form.get('catalogId')?.value),
-      entryDate:
-        form.get('entryDate')?.value || now.toISOString().split('T')[0],
-      reportDate:
-        form.get('reportDate')?.value || after3Days.toISOString().split('T')[0],
+      entryDate: form.get('entryDate')?.value || defaultDates.entryDate,
+      reportDate: form.get('reportDate')?.value || defaultDates.reportDate,
       crops: form.get('crops')?.value || null,
       isCollectedByClient: form.get('isCollectedByClient')?.value || false,
       transactionId: Number(form.get('transactionId')?.value),
@@ -514,10 +522,7 @@ export class ProtocolService implements IService {
     const toUpdateValue = form.get('toUpdateValue')?.value;
     const crops = form.get('crops')?.value;
     const totalPaid = Number(form.get('totalPaid')?.value) || null;
-    const paymentDate =
-      form.get('paymentDate')?.value === 'NaN-NaN-NaN'
-        ? null
-        : form.get('paymentDate')?.value;
+    const paymentDate = form.get('paymentDate')?.value || null;
     const partnerId = form.get('partnerId')?.value;
     const tempResults = data?.details.results;
 
@@ -588,13 +593,14 @@ export class ProtocolService implements IService {
       propertyId: form.get('propertyId')?.value,
       reportDate: form.get('reportDate')?.value,
       totalPaid,
-      paymentDate: paymentDate
-        ? paymentDate
-        : Utils.dateFormatter(new Date(), true),
+      paymentDate:
+        totalPaid && !paymentDate
+          ? Utils.dateFormatter(new Date(), true)
+          : paymentDate,
     };
   }
 
-  public async makeEntityInsertRequest(data: any): Promise<void> {
+  public async makeEntityInsertRequest(data: any): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       await this._httpService.makeRequestAsync(
@@ -605,8 +611,10 @@ export class ProtocolService implements IService {
       this._notificationService.openNotification(
         new AppNotification(SuccessMessage.protocolAdded, 'success')
       );
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }
@@ -615,7 +623,7 @@ export class ProtocolService implements IService {
   public async makeEntityUpdateRequest(
     data: IProtocolPut,
     year: number
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       this._loaderService.setLoading();
       const response = await this._httpService.makeRequestAsync(
@@ -624,9 +632,16 @@ export class ProtocolService implements IService {
         data
       );
 
-      if (!response?.error) this.getEntities(year);
+      if (response?.error) return false;
+
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.protocolUpdated, 'success')
+      );
+      this.getEntities(year);
+      return true;
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
+      return false;
     } finally {
       this._loaderService.setLoading();
     }
@@ -673,14 +688,71 @@ export class ProtocolService implements IService {
     this._destroyRef.onDestroy(() => subscription?.unsubscribe());
   }
 
-  public async setPropertiesOnChange(form: FormGroup): Promise<void> {
+  // Chamar depois de preencher o formulário: a partir daí, trocar o cliente
+  // exige escolher uma propriedade dele.
+  public setPropertiesOnChange(form: FormGroup): void {
+    let currentClientId = form.get('clientId')?.value;
+
     const subscription = form
       .get('clientId')
-      ?.valueChanges.subscribe((value) => {
-        if (value) this._globalDataService.getPropertyOptions(value);
+      ?.valueChanges.subscribe(async (clientId) => {
+        if (clientId === currentClientId) return;
+        currentClientId = clientId;
+
+        form.get('propertyId')?.setValue(null);
+        form.get('propertyId')?.markAsTouched();
+        if (!clientId) return;
+
+        const label = this._globalDataService
+          .clientOptions()
+          .find((option) => option.value === clientId)?.label;
+        form
+          .get('clientName')
+          ?.setValue(label?.split(' | ').slice(1).join(' | ') ?? '');
+
+        await this._globalDataService.getPropertyOptions(clientId);
+        this.resetForm();
       });
 
     this._destroyRef.onDestroy(() => subscription?.unsubscribe());
+  }
+
+  public setPriceOnChange(form: FormGroup): void {
+    const subscription = form
+      .get('catalogId')
+      ?.valueChanges.subscribe((catalogId) =>
+        form
+          .get('price')
+          ?.setValue(this._globalDataService.getCatalogPrice(catalogId))
+      );
+
+    this._destroyRef.onDestroy(() => subscription?.unsubscribe());
+  }
+
+  public setPaymentValidators(form: FormGroup): void {
+    const transaction = form.get('transactionId');
+    const update = (totalPaid: number | null) => {
+      if (totalPaid) transaction?.addValidators(Validators.required);
+      else transaction?.removeValidators(Validators.required);
+      transaction?.updateValueAndValidity();
+    };
+
+    update(form.get('totalPaid')?.value);
+    const subscription = form.get('totalPaid')?.valueChanges.subscribe(update);
+
+    this._destroyRef.onDestroy(() => subscription?.unsubscribe());
+  }
+
+  // Trocar o tipo de laudo faz a API apagar os resultados já lançados.
+  public willEraseResults(submitForm: ISubmitForm): boolean {
+    const { form, data } = submitForm;
+    const isSameCatalog =
+      Number(form.get('catalogId')?.value) === Number(data.details.catalogId);
+
+    return (
+      !isSameCatalog &&
+      (data.details.results?.length > 0 || !!form.get('toUpdateValue')?.value)
+    );
   }
 
   public setValidatorsOnChange(
@@ -722,8 +794,9 @@ export class ProtocolService implements IService {
     };
   }
 
-  public async resetForm() {
-    this.protocolModalForm.set([]);
-    this.protocolModalForm.set(this.getPutModalForm());
+  public resetForm(): void {
+    this.protocolModalForm.set(
+      this.setReportParametersInModalForm(this._parameters)
+    );
   }
 }

@@ -5,9 +5,7 @@
   height: 100vh;
 }
 
-.blur {
-  filter: blur(5000px);
-  transition: filter 0.3s ease;
+.loading {
   pointer-events: none;
 }
 
