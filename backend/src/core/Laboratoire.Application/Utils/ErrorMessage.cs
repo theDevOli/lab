@@ -14,4 +14,7 @@ public static class ErrorMessage
     public readonly static string DbError = "An error occurred during the database transaction.";
     public readonly static string Unauthorized = "Access is denied due to invalid or missing credentials. Please ensure you are authenticated and have the necessary permissions to access this resource.";
     public readonly static string Forbidden = "Your account is inactive. Please contact support for assistance.";
+
+    public static string ReportNotReleased(DateTime reportDate)
+    => $"Laudo ainda não liberado. O download só pode ser feito a partir de {reportDate:dd'/'MM'/'yyyy}.";
 }

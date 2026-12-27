@@ -50,6 +50,11 @@ public class ReportPDF
     public string? QRCode { get; set; }
     // public IEnumerable<Crop>? Crops { get; set; }
     public IEnumerable<FertilizerSuggestion>? Suggestions { get; set; }
+
+    // Um laudo sem data não tem com o que comparar e continua liberado.
+    public bool IsReleased(DateTime today)
+    => ReportDate is null || ReportDate.Value.Date <= today.Date;
+
     public string ToTaxId()
     {
         if (ClientTaxId == null || ClientTaxId.Length < 11)

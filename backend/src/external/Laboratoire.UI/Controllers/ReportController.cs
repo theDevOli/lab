@@ -78,6 +78,9 @@ public class ReportController
         if (pdf is null)
             return NotFound(ApiResponse<object>.Failure(ErrorMessage.NotFound, 404));
 
+        if (!pdf.IsReleased(BrazilClock.Today))
+            return StatusCode(403, ApiResponse<object>.Failure(ErrorMessage.ReportNotReleased(pdf.ReportDate!.Value), 403));
+
         var url = $"{Request.Scheme}://{Request.Host}{Request.Path}";
 
         var protocol = Request.IsHttps ? "https" : "http";
