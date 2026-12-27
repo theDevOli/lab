@@ -4,5 +4,5 @@ namespace Laboratoire.Application.ServicesContracts;
 
 public interface IAuthTokenRefresherService
 {
-    string? RefreshToken(AuthDtoRefreshToken authDto);
+    Task<string?> RefreshTokenAsync(AuthDtoRefreshToken authDto);
 }

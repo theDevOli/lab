@@ -46,20 +46,12 @@ public class AuthController
     }
 
     [HttpPost("RefreshToken")]
-    public IActionResult RefreshTokenAsync([FromBody] AuthDtoRefreshToken authDto)
+    public async Task<IActionResult> RefreshTokenAsync([FromBody] AuthDtoRefreshToken authDto)
     {
-        var token = authTokenRefresherService.RefreshToken(authDto);
+        var token = await authTokenRefresherService.RefreshTokenAsync(authDto);
         if (token is null)
             return Unauthorized(ApiResponse<object>.Failure(ErrorMessage.Unauthorized, 401));
-        // var jwtTokenHandler = new JwtSecurityTokenHandler();
-        // var jwtToken = jwtTokenHandler.ReadJwtToken(authDto.RefreshToken);
-        // var userIdClaim = jwtToken.Claims.FirstOrDefault(claim => claim.Type == "userId");
-        // var roleClaim = jwtToken.Claims.FirstOrDefault(claim => claim.Type == "role");
 
-        // var userId = Guid.Parse(userIdClaim?.Value!);
-        // var role = roleClaim?.Value;
-
-        // var createdToken = token.RefreshToken(authDto);
         var tokenResponse = new AuthDtoToken() { Token = token };
 
         return Ok(ApiResponse<AuthDtoToken>.Success(tokenResponse));
@@ -93,6 +85,7 @@ public class AuthController
     }
 
     [HttpPost("ResetPassword")]
+    [Authorize(Roles = "admin")]
     public async Task<IActionResult> ResetPasswordAsync(AuthDtoResetPassword dto)
     {
 

@@ -1,77 +1,88 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using Laboratoire.Application.DTO;
 using Laboratoire.Application.IUtils;
 using Laboratoire.Application.Services.AuthServices;
-using Microsoft.Extensions.Logging;
+using Laboratoire.Application.ServicesContracts;
+using Laboratoire.Domain.Entity;
+using Laboratoire.Domain.RepositoryContracts;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Laboratoire.Test.Unit.Services.AuthServices;
+
 public class AuthTokenRefresherServiceTest
 {
-    private readonly Mock<ILogger<AuthTokenRefresherService>> _loggerMock;
-    private readonly Mock<IToken> _tokenMock;
+    private readonly Guid _userId = Guid.NewGuid();
+    private readonly AuthDtoRefreshToken _authDto = new() { RefreshToken = "current.jwt.token" };
+    private readonly Mock<IToken> _tokenMock = new();
+    private readonly Mock<IUserRepository> _userRepositoryMock = new();
+    private readonly Mock<IRoleGetterByUserIdService> _roleGetterMock = new();
     private readonly AuthTokenRefresherService _service;
 
     public AuthTokenRefresherServiceTest()
     {
-        _tokenMock = new Mock<IToken>();
+        _tokenMock.Setup(t => t.GetValidatedUserId("current.jwt.token")).Returns(_userId);
+        _tokenMock.Setup(t => t.CreateToken(_userId, "recepção")).Returns("new.jwt.token");
+        _userRepositoryMock.Setup(r => r.GetUserByIdAsync(_userId)).ReturnsAsync(new User { UserId = _userId, IsActive = true });
+        _roleGetterMock.Setup(r => r.GetRoleNameByUserIdAsync(_userId)).ReturnsAsync("recepção");
 
-        _loggerMock = new Mock<ILogger<AuthTokenRefresherService>>();
-        _service = new AuthTokenRefresherService(_loggerMock.Object, _tokenMock.Object);
+        _service = new AuthTokenRefresherService(
+            NullLogger<AuthTokenRefresherService>.Instance,
+            _tokenMock.Object,
+            _userRepositoryMock.Object,
+            _roleGetterMock.Object
+        );
     }
 
     [Fact]
-    public void RefreshToken_ShouldReturnNull_WhenTokenIsNullOrEmpty()
+    public async Task RefreshTokenAsync_ShouldReturnNewTokenWithRoleFromDatabase_WhenTokenIsValid()
     {
-        // Arrange
-        var authDto = new AuthDtoRefreshToken { RefreshToken = null };
+        var result = await _service.RefreshTokenAsync(_authDto);
 
-        // Act
-        var result = _service.RefreshToken(authDto);
+        Assert.Equal("new.jwt.token", result);
+        _tokenMock.Verify(t => t.CreateToken(_userId, "recepção"), Times.Once);
+    }
 
-        // Assert
-        Assert.Null(result);
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task RefreshTokenAsync_ShouldReturnNull_WhenTokenIsNullOrEmpty(string? refreshToken)
+    => await AssertRejectedAsync(new AuthDtoRefreshToken { RefreshToken = refreshToken });
+
+    [Fact]
+    public async Task RefreshTokenAsync_ShouldReturnNull_WhenTokenIsNotValid()
+    {
+        _tokenMock.Setup(t => t.GetValidatedUserId("current.jwt.token")).Returns((Guid?)null);
+
+        await AssertRejectedAsync(_authDto);
     }
 
     [Fact]
-    public void RefreshToken_ShouldReturnNull_WhenTokenMissingClaims()
+    public async Task RefreshTokenAsync_ShouldReturnNull_WhenUserDoesNotExist()
     {
-        // Arrange
-        var jwtTokenHandler = new JwtSecurityTokenHandler();
-        var tokenString = jwtTokenHandler.WriteToken(new JwtSecurityToken());
+        _userRepositoryMock.Setup(r => r.GetUserByIdAsync(_userId)).ReturnsAsync((User?)null);
 
-        var authDto = new AuthDtoRefreshToken { RefreshToken = tokenString };
-
-        // Act
-        var result = _service.RefreshToken(authDto);
-
-        // Assert
-        Assert.Null(result);
+        await AssertRejectedAsync(_authDto);
     }
 
     [Fact]
-    public void RefreshToken_ShouldReturnNewToken_WhenTokenIsValid()
+    public async Task RefreshTokenAsync_ShouldReturnNull_WhenUserIsInactive()
     {
-        // Arrange
-        var claims = new[]
-        {
-            new Claim("userId", Guid.NewGuid().ToString()),
-            new Claim("role", "Admin")
-        };
-        var jwtToken = new JwtSecurityToken(claims: claims);
-        var tokenString = new JwtSecurityTokenHandler().WriteToken(jwtToken);
+        _userRepositoryMock.Setup(r => r.GetUserByIdAsync(_userId)).ReturnsAsync(new User { UserId = _userId, IsActive = false });
 
-        var authDto = new AuthDtoRefreshToken { RefreshToken = tokenString };
-        var expectedNewToken = "new.jwt.token";
+        await AssertRejectedAsync(_authDto);
+    }
 
-        _tokenMock.Setup(t => t.RefreshToken(authDto)).Returns(expectedNewToken);
+    [Fact]
+    public async Task RefreshTokenAsync_ShouldReturnNull_WhenUserHasNoRole()
+    {
+        _roleGetterMock.Setup(r => r.GetRoleNameByUserIdAsync(_userId)).ReturnsAsync((string?)null);
 
-        // Act
-        var result = _service.RefreshToken(authDto);
+        await AssertRejectedAsync(_authDto);
+    }
 
-        // Assert
-        Assert.Equal(expectedNewToken, result);
-        _tokenMock.Verify(t => t.RefreshToken(authDto), Times.Once);
+    private async Task AssertRejectedAsync(AuthDtoRefreshToken authDto)
+    {
+        Assert.Null(await _service.RefreshTokenAsync(authDto));
+        _tokenMock.Verify(t => t.CreateToken(It.IsAny<Guid?>(), It.IsAny<string?>()), Times.Never);
     }
 }

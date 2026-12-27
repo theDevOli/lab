@@ -27,24 +27,27 @@ export class UserComponent implements IComponent, OnInit {
 
   public datum: WritableSignal<any[]> = this._userService.entities;
   public header: string[] = this._userService.getHeader();
-  public actions: IAction[] = [
-    {
-      validator: null,
-      buttonName: 'Redefinir Senha',
-      func: (user: IUserDetails) => {
-        if (!confirm(`Redefinir a senha de ${user.name ?? user.username}?`)) return;
+  public permission: boolean | null | undefined =
+    this._authenticationService.auth().permission?.users;
+  // Só quem pode alterar usuários redefine senhas.
+  public actions: IAction[] = this.permission
+    ? [
+        {
+          validator: null,
+          buttonName: 'Redefinir Senha',
+          func: (user: IUserDetails) => {
+            if (!confirm(`Redefinir a senha de ${user.name ?? user.username}?`)) return;
 
-        const userId = user.details.userId;
-        this._userService.resetPassword(userId);
-      },
-    },
-  ];
+            const userId = user.details.userId;
+            this._userService.resetPassword(userId);
+          },
+        },
+      ]
+    : [];
   public title: string = 'Usuários';
   public newRecord: string = 'Novo Usuário';
   public modalForm: IModalForm[] = this._userService.getPostModalForm();
   public form: FormGroup<any> = this._userService.getFormGroup();
-  public permission: boolean | null | undefined =
-    this._authenticationService.auth().permission?.users;
 
   public ngOnInit(): void {
     const user = this._authenticationService.auth().user;

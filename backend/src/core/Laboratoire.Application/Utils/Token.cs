@@ -1,7 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Laboratoire.Application.DTO;
 using Laboratoire.Application.IUtils;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -46,25 +45,17 @@ public class Token(IConfiguration config):IToken
         return tokenHandler.WriteToken(token);
     }
 
-    public string RefreshToken(AuthDtoRefreshToken authDto)
-    {
-        var jwtTokenHandler = new JwtSecurityTokenHandler();
-        var jwtToken = jwtTokenHandler.ReadJwtToken(authDto.RefreshToken);
-        var userIdClaim = jwtToken.Claims.FirstOrDefault(claim => claim.Type == "userId");
-        var roleClaim = jwtToken.Claims.FirstOrDefault(claim => claim.Type == "role");
-
-        var userId = Guid.Parse(userIdClaim?.Value!);
-        var role = roleClaim?.Value;
-
-        return CreateToken(userId, role);
-    }
-
     public bool ValidateToken(string token)
+    => GetPrincipal(token) is not null;
+
+    public Guid? GetValidatedUserId(string token)
+    => Guid.TryParse(GetPrincipal(token)?.FindFirst("userId")?.Value, out var userId) ? userId : null;
+
+    private ClaimsPrincipal? GetPrincipal(string token)
     {
-        var tokenHandler = new JwtSecurityTokenHandler();
         try
         {
-            var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
+            return new JwtSecurityTokenHandler().ValidateToken(token, new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = _tokenKey,
@@ -72,12 +63,10 @@ public class Token(IConfiguration config):IToken
                 ValidateAudience = false,
                 ClockSkew = TimeSpan.Zero
             }, out _);
-
-            return true;
         }
         catch
         {
-            return false;
+            return null;
         }
     }
 
