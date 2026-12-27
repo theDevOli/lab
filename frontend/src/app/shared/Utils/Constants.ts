@@ -37,6 +37,7 @@ export class Constants {
 
   static readonly REFRESH_END_POINT: string = `${this.URL_BASE}/v1/api/Auth/RefreshToken`;
   static readonly REPORT_END_POINT: string = `${this.URL_BASE}/v1/api/Report`;
+  static readonly REPORT_RESULTS_END_POINT: string = `${this.URL_BASE}/v1/api/Report/Results`;
   static readonly ROLE_END_POINT: string = `${this.URL_BASE}/v1/api/Role`;
 
   static readonly OFFICE_END_POINT: string = `${this.URL_BASE}/v1/api/Office`;

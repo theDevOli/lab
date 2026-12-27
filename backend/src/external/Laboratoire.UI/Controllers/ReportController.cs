@@ -22,6 +22,7 @@ public class ReportController
     IReportGetterService reportGetterService,
     IReportGetterPDFService reportGetterPDFService,
     IReportPatchService reportPatchService,
+    IReportBatchService reportBatchService,
     IWebHostEnvironment environment,
     ReportLayout reportLayout
 ) : Controller
@@ -69,6 +70,17 @@ public class ReportController
         var updateError = await reportPatchService.PatchReportAsync(report);
         if (updateError.IsNotSuccess())
             return StatusCode(updateError.StatusCode, ApiResponse<object>.Failure(updateError.Message!, updateError.StatusCode));
+
+        return Ok(ApiResponse<string>.Success(SuccessMessage.Updated));
+    }
+
+    [HttpPost("Results")]
+    [Authorize(Policy = Policy.Workers)]
+    public async Task<IActionResult> SaveResultsAsync([FromBody] ProtocolResults[] batch)
+    {
+        var error = await reportBatchService.SaveResultsAsync(batch);
+        if (error.IsNotSuccess())
+            return StatusCode(error.StatusCode, ApiResponse<object>.Failure(error.Message!, error.StatusCode));
 
         return Ok(ApiResponse<string>.Success(SuccessMessage.Updated));
     }

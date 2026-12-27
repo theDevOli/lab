@@ -29,6 +29,7 @@ public class ReportControllerTest
             Mock.Of<IReportGetterService>(),
             _reportGetterPDFServiceMock.Object,
             Mock.Of<IReportPatchService>(),
+            Mock.Of<IReportBatchService>(),
             Mock.Of<IWebHostEnvironment>(e => e.WebRootPath == WebRoot),
             new ReportLayout(_viewEngineMock.Object)
         )

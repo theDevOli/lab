@@ -11,6 +11,18 @@
   [onSubmitForm]="onSubmitForm"
   [hasOwnModal]="true"
   (onSetForm)="onSetForm($event)"
-/>
+>
+  @if(permission){
+  <button
+    toolbar
+    type="button"
+    class="btn btn-primary text-nowrap"
+    (click)="resultsImport.open()"
+  >
+    Importar resultados
+  </button>
+  }
+</app-table>
 
+<app-results-import #resultsImport />
 <app-protocol-modal [save]="onSubmitForm" />

@@ -11,5 +11,9 @@ public interface IReportRepository
     Task<Guid?> AddReportAsync(Report report);
     Task<bool> DeleteReportAsync(Guid? reportId);
     Task<bool> PatchReportAsync(Report report);
+    /// <summary>
+    /// Saves the report of each protocol. <paramref name="created"/> has the reports that do not exist yet.
+    /// </summary>
+    Task<bool> SaveBatchAsync(IReadOnlyDictionary<string, Report> reports, ISet<Guid?> created);
     Task<bool> ResetReportAsync(Guid? reportId);
 }

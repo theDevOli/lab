@@ -1,0 +1,112 @@
+<div
+  class="modal fade"
+  id="importModal"
+  tabindex="-1"
+  aria-labelledby="importModalLabel"
+  #importModal
+>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="importModalLabel">Importar resultados</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Fechar"
+        ></button>
+      </div>
+
+      <div class="modal-body">
+        <section>
+          <label for="importCatalog" class="form-label">Tipo de laudo</label>
+          <select
+            class="form-select"
+            id="importCatalog"
+            [value]="catalogId ?? ''"
+            (change)="onChangeCatalog($event)"
+          >
+            <option value="">Selecione uma opção</option>
+            @for(option of catalogOptions();track option.value){
+            <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </section>
+
+        <section>
+          <button
+            type="button"
+            class="btn btn-sm btn-row"
+            id="downloadTemplate"
+            [disabled]="!catalogId"
+            (click)="downloadTemplate()"
+          >
+            Baixar modelo
+          </button>
+          <p class="hint">
+            @if(catalogId){ O modelo traz
+            {{ pendingCount === 1 ? "1 protocolo pendente" : pendingCount + " protocolos pendentes" }}
+            de {{ year() }}. }
+            Preencha um protocolo por linha no Excel e salve como CSV.
+          </p>
+        </section>
+
+        <section>
+          <label for="importFile" class="form-label">Arquivo CSV</label>
+          <input
+            type="file"
+            class="form-control"
+            id="importFile"
+            accept=".csv,text/csv"
+            [disabled]="!catalogId || saving"
+            (change)="onSelectFile($event)"
+            #fileInput
+          />
+        </section>
+
+        <div aria-live="polite">
+          @if(file; as file){ @if(file.errors.length > 0){
+          <div class="error-messages" id="importErrors">
+            <strong>Nada foi importado. Corrija o arquivo e envie de novo.</strong>
+            @for(error of file.errors;track $index){
+            <span>{{ error }}</span>
+            }
+          </div>
+          } @else {
+          <p class="summary" id="importSummary">
+            {{ file.items.length === 1 ? "1 laudo pronto" : file.items.length + " laudos prontos" }}
+            para importar.
+          </p>
+          @if(file.replaced.length > 0){
+          <p class="hint" id="importReplaced">
+            Já têm resultados, que serão substituídos:
+            {{ file.replaced.join(", ") }}.
+          </p>
+          } } @if(file.ignoredColumns.length > 0){
+          <p class="hint">
+            Colunas não usadas: {{ file.ignoredColumns.join(", ") }}.
+          </p>
+          } }
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        @if(error){
+        <div class="error-messages" role="alert">{{ error }}</div>
+        }
+        <button type="button" class="btn btn-row" data-bs-dismiss="modal">
+          Fechar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="importResults"
+          [disabled]="!canImport"
+          (click)="onImport()"
+        >
+          {{ saving ? "Importando..." : "Importar" }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

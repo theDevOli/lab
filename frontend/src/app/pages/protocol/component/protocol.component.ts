@@ -13,6 +13,7 @@ import { GlobalDataService } from '../../../core/services/global-data.service';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 
 import { ProtocolService } from '../service/protocol.service';
+import { ResultsImportComponent } from './results-import/results-import.component';
 import { ProtocolModalComponent } from './protocol-modal/protocol-modal.component';
 
 import { IAction } from '../../../shared/interfaces/IAction.interface';
@@ -25,7 +26,7 @@ import { IProtocolDetails } from '../../../shared/interfaces/IProtocolDetails.in
 @Component({
   selector: 'app-protocol',
   standalone: true,
-  imports: [TableComponent, ProtocolModalComponent],
+  imports: [TableComponent, ProtocolModalComponent, ResultsImportComponent],
   templateUrl: './protocol.component.html',
 })
 export class ProtocolComponent implements IComponent, OnInit {

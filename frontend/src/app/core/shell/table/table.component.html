@@ -78,6 +78,7 @@
         aria-label="Pesquisar"
         placeholder="Pesquisar..."
       />
+      <ng-content select="[toolbar]" />
       @if(newRecord()&&permission()){
       <button
         type="button"

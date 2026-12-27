@@ -14,6 +14,11 @@ export class SuccessMessage {
     'O Protocolo foi atualizado com sucesso.'
   );
 
+  public static resultsImported = new NotificationMessage(
+    'Operação Concluída!',
+    'Os resultados foram importados com sucesso.'
+  );
+
   public static clientAdded = new NotificationMessage(
     'Operação Concluída!',
     'O Cliente foi adicionado com sucesso.'

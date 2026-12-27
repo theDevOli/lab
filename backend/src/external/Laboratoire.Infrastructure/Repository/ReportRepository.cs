@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 
 using Laboratoire.Infrastructure.DbContext;
@@ -97,6 +98,53 @@ public sealed class ReportRepository(DataContext dapper) : IReportRepository
         WHERE 
             r.report_id = @ReportIdParameter;
     """;
+    // Uma só instrução: ou grava todos os protocolos, ou nenhum.
+    private readonly string _saveBatchSql =
+    """
+    WITH input_row AS (
+        SELECT
+            protocol_id,
+            report_id,
+            is_new,
+            ARRAY(SELECT jsonb_array_elements(results)) AS results
+        FROM
+            jsonb_to_recordset(@BatchParameter::JSONB) AS input(
+                protocol_id TEXT,
+                report_id UUID,
+                is_new BOOLEAN,
+                results JSONB
+            )
+    ),
+    added AS (
+        INSERT INTO document.report(report_id, results)
+        SELECT report_id, results FROM input_row WHERE is_new
+        RETURNING report_id
+    ),
+    linked AS (
+        UPDATE document.protocol AS protocol
+        SET
+            report_id = input_row.report_id
+        FROM
+            input_row
+        WHERE
+            input_row.is_new
+            AND protocol.protocol_id = input_row.protocol_id
+            AND protocol.report_id IS NULL
+        RETURNING 1
+    ),
+    updated AS (
+        UPDATE document.report AS report
+        SET
+            results = input_row.results
+        FROM
+            input_row
+        WHERE
+            NOT input_row.is_new
+            AND report.report_id = input_row.report_id
+        RETURNING 1
+    )
+    SELECT (SELECT COUNT(*) FROM linked) + (SELECT COUNT(*) FROM updated);
+    """;
     private readonly string _resetReportSql =
     $"""
     UPDATE document.report
@@ -170,6 +218,20 @@ public sealed class ReportRepository(DataContext dapper) : IReportRepository
         parameters.Add("@ReportIdParameter", reportDto.ReportId, DbType.Guid);
 
         return await dapper.ExecuteSqlAsync(_patchReportSql, parameters);
+    }
+    public async Task<bool> SaveBatchAsync(IReadOnlyDictionary<string, Report> reports, ISet<Guid?> created)
+    {
+        var batch = reports.Select(item => new
+        {
+            protocol_id = item.Key,
+            report_id = item.Value.ReportId,
+            is_new = created.Contains(item.Value.ReportId),
+            results = item.Value.Results
+        });
+        DynamicParameters parameters = new();
+        parameters.Add("@BatchParameter", JsonSerializer.Serialize(batch), DbType.String);
+
+        return await dapper.LoadDataSingleAsync<long>(_saveBatchSql, parameters) == reports.Count;
     }
     public async Task<bool> ResetReportAsync(Guid? reportId)
     {

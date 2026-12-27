@@ -1,4 +1,5 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { HttpService } from '../../../core/services/http.service';
@@ -8,6 +9,7 @@ import { GlobalDataService } from '../../../core/services/global-data.service';
 import { NotificationsService } from '../../../core/services/notifications.service';
 
 import { Utils } from '../../../shared/Utils/Utils';
+import { IProtocolResults } from '../../../shared/Utils/ResultsCsv';
 import { IResult } from '../../../shared/interfaces/IResult.interface';
 import { IService } from '../../../shared/interfaces/IService.interface';
 import { Constants } from '../../../shared/Utils/Constants';
@@ -478,6 +480,34 @@ export class ProtocolService implements IService {
     } catch (error) {
       this._notificationService.setFetchErrorNotification();
       return false;
+    } finally {
+      this._loaderService.setLoading();
+    }
+  }
+
+  // Devolve o motivo quando não salva, e nulo quando salva.
+  public async saveResults(
+    batch: IProtocolResults[],
+    year: number
+  ): Promise<string | null> {
+    try {
+      this._loaderService.setLoading();
+      await this._httpService.makeRequestAsync(
+        'POST',
+        Constants.REPORT_RESULTS_END_POINT,
+        batch
+      );
+      this._notificationService.openNotification(
+        new AppNotification(SuccessMessage.resultsImported, 'success')
+      );
+      this.getEntities(year);
+      return null;
+    } catch (error) {
+      const reason =
+        error instanceof HttpErrorResponse && error.status === 400
+          ? error.error?.error?.message
+          : null;
+      return reason ?? ErrorMessage.fetchError.title;
     } finally {
       this._loaderService.setLoading();
     }
